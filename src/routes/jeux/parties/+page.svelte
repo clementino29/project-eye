@@ -744,7 +744,8 @@
 		align-items: center;
 		gap: 4px;
 		align-self: flex-start;
-		min-height: 32px;
+		min-height: 44px;
+		margin-block: -6px;
 		font: var(--type-body-sm);
 		font-weight: 600;
 	}

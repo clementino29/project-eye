@@ -4,6 +4,7 @@
 	import Lueur from '#lib/components/Lueur.svelte';
 	import OngletsPartie from '#lib/components/scores/OngletsPartie.svelte';
 	import Place from '#lib/components/scores/Place.svelte';
+	import Bandeau from '#lib/components/scores/Bandeau.svelte';
 	import { artJeu } from '#lib/design/art.ts';
 	import { STATUTS_PARTIE } from '#lib/libelles.ts';
 	import { descriptionSection, groupesParPoints, pluriel, styleMedaille } from '#lib/feuille-vue.ts';
@@ -29,6 +30,14 @@
 		if (l.exAequo) bouts.push('ex æquo');
 		return bouts.join(' · ');
 	}
+	// Bandeau : partie terminée (vainqueurs) ou en pause. Les invités ont déjà le bandeau « lecture seule » du hub.
+	const vainqueurs = $derived(f ? f.classement.filter((l) => l.place === 1).map((l) => nom(l.membreId)) : []);
+	const bandeau = $derived.by(() => {
+		if (p.statut === 'terminee')
+			return { ton: 'succes' as const, icone: 'trophy', texte: `Partie terminée, classement figé.${vainqueurs.length ? ` ${vainqueurs.length > 1 ? 'Vainqueurs' : 'Vainqueur'}\u00a0: ${vainqueurs.join(', ')}.` : ''}` };
+		if (p.statut === 'en_pause') return { ton: 'attente' as const, icone: 'pause', texte: 'Partie en pause : feuilles et titres sont figés jusqu’à la reprise.' };
+		return null;
+	});
 	const eyebrow = $derived(`${p.jeu} · partie ${STATUTS_PARTIE[p.statut].l.toLowerCase()}`);
 </script>
 
@@ -36,7 +45,7 @@
 
 <Lueur jaquette={{ art: artJeu(p.jeu), image: p.jaquette }} />
 
-<main class="nh-page" style="gap:var(--space-8)">
+<main class="nh-page zone-scores" style="gap:var(--space-8)">
 	<header class="entete">
 		<div class="ligne">
 			<div class="col">
@@ -50,6 +59,8 @@
 		</div>
 		<OngletsPartie id={p.id} actif="classement" admin={data.peutGerer} />
 	</header>
+
+	{#if f && bandeau}<Bandeau {...bandeau} />{/if}
 
 	{#if !f}
 		<section class="nh-card vide">
@@ -79,7 +90,7 @@
 								<a class="rang ligne-j" class:podium={!!l.medaille} style={styleMedaille(l.medaille)} aria-label="{nom(l.membreId)} : {formatPlace(l.place)}{l.exAequo ? ' ex æquo' : ''}, {formatPts(l.total)} (Solo {formatPoints(l.solo)}, Titres {formatPoints(l.titres)}, Malus {formatPoints(l.malus)}). Ouvrir sa feuille" href="/jeux/parties/{p.id}/feuilles?joueur={l.membreId}">
 									<span><Place place={l.place} medaille={l.medaille} /></span>
 									<span class="qui">
-										<Avatar nom={j?.nom ?? '?'} src={j?.photo} taille={40} />
+										<span class="av" aria-hidden="true"><Avatar nom={j?.nom ?? '?'} src={j?.photo} taille={40} /></span>
 										<span class="qui-txt"><span class="qui-nom">{nom(l.membreId)}</span><span class="qui-sub">{sousTitre(l)}</span></span>
 									</span>
 									<span class="num">{formatPoints(l.solo, { signe: true })}</span>

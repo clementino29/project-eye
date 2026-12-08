@@ -38,7 +38,7 @@
 
 <Lueur />
 
-<main class="nh-page" style="gap:var(--space-8)">
+<main class="nh-page zone-scores" style="gap:var(--space-8)">
 	<header class="entete">
 		<div class="ligne">
 			<div class="col">

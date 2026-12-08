@@ -36,7 +36,7 @@
 
 <Lueur />
 
-<main class="nh-page" style="gap:var(--space-8)">
+<main class="nh-page zone-scores" style="gap:var(--space-8)">
 	<form class="contenu" onsubmit={(e) => { e.preventDefault(); enregistrer(); }}>
 		<header class="ligne">
 			<div class="col">

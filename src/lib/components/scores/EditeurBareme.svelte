@@ -293,7 +293,7 @@
 	}
 	.modes button {
 		flex: 1 1 0;
-		min-height: 40px;
+		min-height: 44px;
 		padding: 0 var(--space-4);
 		border: 0;
 		border-radius: 999px;
@@ -339,7 +339,7 @@
 	.entetes,
 	.critere {
 		display: grid;
-		grid-template-columns: 40px minmax(0, 1fr) 190px 130px 44px;
+		grid-template-columns: 88px minmax(0, 1fr) 190px 130px 44px;
 		gap: var(--space-2);
 		align-items: center;
 	}
@@ -352,14 +352,13 @@
 	}
 	.ordre {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
 	}
 	.fleche {
 		display: grid;
 		place-items: center;
-		width: 40px;
-		height: 24px;
+		width: 44px;
+		height: 44px;
 		color: var(--fg-3);
 	}
 	.fleche:disabled {
@@ -408,13 +407,15 @@
 			display: none;
 		}
 		.critere {
-			grid-template-columns: 40px minmax(0, 1fr) 44px;
+			grid-template-columns: 44px minmax(0, 1fr) 44px;
 			grid-template-areas: 'ordre libelle suppr' 'ordre type type' 'ordre points points';
 			padding: var(--space-3) 0;
 			border-bottom: 1px solid var(--border-subtle);
 		}
 		.ordre {
 			grid-area: ordre;
+			flex-direction: column;
+			align-self: start;
 		}
 		.libelle {
 			grid-area: libelle;

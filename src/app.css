@@ -115,3 +115,29 @@ button {
 .nh-input select:focus-visible {
 	box-shadow: none;
 }
+
+/* Module Feuilles de score : zones cliquables d'au moins 44 px (téléphone, accessibilité). */
+:is(.zone-scores, .zone-scores ~ .nh-dialog-overlay) .nh-btn {
+	height: auto;
+	min-height: 44px;
+}
+:is(.zone-scores, .zone-scores ~ .nh-dialog-overlay) .nh-iconbtn {
+	min-width: 44px;
+}
+:is(.zone-scores, .zone-scores ~ .nh-dialog-overlay) .nh-input {
+	height: 46px;
+}
+.zone-scores .nh-tabs__tab {
+	min-height: 44px;
+}
+/* Liens de surtitre : grande zone de clic sans changer la mise en page. */
+.zone-scores .surtitre {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin-block: -15px;
+}
+.zone-scores .av {
+	display: inline-flex;
+	flex: none;
+}

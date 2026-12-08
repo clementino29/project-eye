@@ -72,7 +72,7 @@
 
 <Lueur jaquette={{ art: artJeu(p.jeu), image: p.jaquette }} />
 
-<main class="nh-page" style="gap:var(--space-8)">
+<main class="nh-page zone-scores" style="gap:var(--space-8)">
 	<header class="entete">
 		<div class="col">
 			<a class="surtitre" href="/jeux/parties/{p.id}">{p.nom} · admin</a>
@@ -123,9 +123,9 @@
 				<h2 id="a-partie">Partie</h2>
 				<div class="champ">
 					<span id="a-statut" class="label">Statut</span>
-					<div class="nh-tabs statuts" role="radiogroup" aria-labelledby="a-statut">
+					<div class="nh-tabs statuts" role="group" aria-labelledby="a-statut">
 						{#each ORDRE_PARTIE as s (s)}
-							<button type="button" role="radio" aria-checked={p.statut === s} class="nh-tabs__tab" class:nh-tabs__tab--active={p.statut === s} disabled={statutEnvoi} onclick={() => changerStatut(s)}>{STATUTS_PARTIE[s].l}</button>
+							<button type="button" aria-pressed={p.statut === s} class="nh-tabs__tab" class:nh-tabs__tab--active={p.statut === s} disabled={statutEnvoi} onclick={() => changerStatut(s)}>{STATUTS_PARTIE[s].l}</button>
 						{/each}
 					</div>
 					<p class="aide">{AIDES[p.statut]}</p>
@@ -149,7 +149,7 @@
 				<ul class="joueurs">
 					{#each joueursTries as j (j.id)}
 						<li>
-							<Avatar nom={j.nom} src={j.photo} taille={36} />
+							<span class="av" aria-hidden="true"><Avatar nom={j.nom} src={j.photo} taille={36} /></span>
 							<span class="j-nom">{j.nom.split(' ')[0]}</span>
 							{#if f}<span class="j-total">{formatPts(totalDe(j.id))}</span>{/if}
 							{#if f}<a class="lien" href="/jeux/parties/{p.id}/feuilles?joueur={j.id}" aria-label="Ouvrir la feuille de {j.nom.split(' ')[0]}">Feuille</a>{/if}
@@ -327,7 +327,7 @@
 	}
 	.statuts button {
 		flex: 1 1 0;
-		min-height: 40px;
+		min-height: 44px;
 	}
 	.danger {
 		align-self: flex-start;
