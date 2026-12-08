@@ -9,6 +9,8 @@ const LECTURE_SEULE = [
 	/^\/jeux(\/(liste|parties|quoi-faire))?\/?$/,
 	// Templates de score : la liste seulement (l'éditeur est réservé aux membres).
 	/^\/jeux\/parties\/templates\/?$/,
+	// Jaquettes envoyées sur le hub (la route vérifie qu'une partie les utilise).
+	/^\/jeux\/parties\/jaquettes\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/,
 	// Watch list commune, son calendrier et ses fiches (Ma watchlist et Les potes restent fermés).
 	/^\/films(\/(calendrier|commune\/\d+))?\/?$/,
 	/^\/membres\/\d+\/photo$/

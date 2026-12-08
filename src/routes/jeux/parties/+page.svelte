@@ -9,7 +9,10 @@
 	import { PASTILLES_PARTIE } from '#lib/design/pastilles.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
 	import OngletsParties from '#lib/components/scores/OngletsParties.svelte';
+	import ChoixFeuille from '#lib/components/scores/ChoixFeuille.svelte';
+	import { formatPts } from '#lib/scores.ts';
 	import { envoyer } from '#lib/actions.ts';
+	import { toasts } from '#lib/toasts.svelte.ts';
 	import { ORDRE_PARTIE, STATUTS_PARTIE as ST, type StatutPartie } from '#lib/libelles.ts';
 	import {
 		COULEURS_EQUIPE,
@@ -53,8 +56,13 @@
 		joueurs: [] as number[],
 		enEquipes: false,
 		equipes: [] as EquipeForm[],
-		gagnants: [] as number[]
+		gagnants: [] as number[],
+		feuille: 'aucune' as 'template' | 'vide' | 'aucune',
+		templateId: null as number | null
 	});
+	// « Ajouter une feuille » sur une partie qui n'en a pas.
+	let ajoutFeuille = $state<{ partie: Partie; mode: 'template' | 'vide' | 'aucune'; templateId: number | null } | null>(null);
+	let envoiImage = $state(false);
 	let cleEquipe = 0;
 	let sform = $state({ partieId: 0, date: '', tour: '', note: '', min: 1, exemple: '' });
 	let envoi = $state(false);
@@ -62,6 +70,42 @@
 	const cols = $derived(largeur >= 1440 ? 4 : largeur >= 1000 ? 3 : largeur >= 640 ? 2 : 1);
 	const membre = (id: number | null) => data.membres.find((m) => m.id === id);
 	const prenom = (id: number | null) => membre(id)?.nom.split(' ')[0] ?? 'un ancien membre';
+	const liste = (noms: string[]) => (noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : (noms[0] ?? ''));
+	/** « Tudu mène avec 27,25 pts », « Sika gagne avec 31 pts », « Pas encore de points ». */
+	function phraseFeuille(p: Partie) {
+		const f = p.feuille;
+		if (!f) return '';
+		if (!f.criteres) return 'Barème à construire';
+		if (!f.commence || !f.meneurs.length) return 'Pas encore de points';
+		const plusieurs = f.meneurs.length > 1;
+		const verbe = p.statut === 'terminee' ? (plusieurs ? 'gagnent' : 'gagne') : plusieurs ? 'mènent' : 'mène';
+		return `${liste(f.meneurs.map(prenom))} ${verbe} avec ${formatPts(f.total)}`;
+	}
+	const sourceFeuille = (p: Partie) => (p.feuille?.template ? `Feuille de score · ${p.feuille.template}` : 'Feuille de score');
+	async function envoyerJaquette(e: Event) {
+		const champ = e.currentTarget as HTMLInputElement;
+		const fichier = champ.files?.[0];
+		champ.value = '';
+		if (!fichier) return;
+		envoiImage = true;
+		const fd = new FormData();
+		fd.append('image', fichier);
+		try {
+			const rep = await fetch('/jeux/parties/jaquettes', { method: 'POST', body: fd });
+			if (rep.ok) form.jaquette = ((await rep.json()) as { url: string }).url;
+			else toasts.montrer('danger', 'Image refusée', ((await rep.json().catch(() => null)) as { message?: string } | null)?.message ?? '');
+		} catch {
+			toasts.montrer('danger', 'Pas de réponse', 'Vérifie ta connexion.');
+		}
+		envoiImage = false;
+	}
+	async function validerAjoutFeuille() {
+		if (!ajoutFeuille) return;
+		envoi = true;
+		const ok = await envoyer('?/ajouterFeuille', { id: ajoutFeuille.partie.id, feuille: ajoutFeuille.mode, templateId: ajoutFeuille.mode === 'template' ? ajoutFeuille.templateId : null });
+		envoi = false;
+		if (ok) ajoutFeuille = null;
+	}
 	const personnes = (p: Partie) => p.joueurs.map((id) => membre(id)).filter((m) => !!m).map((m) => ({ nom: m!.nom, photo: m!.photo }));
 	const barreDe = (ps: Partie[]) => ORDRE_PARTIE.map((k) => ({ n: ps.filter((p) => p.statut === k).length, c: ST[k].c })).filter((b) => b.n);
 	const couleurBarre = (p: Partie) => ST[p.statut].c;
@@ -129,8 +173,25 @@
 	const peutEnregistrer = $derived(!!(form.nom.trim() && form.jeu.trim() && form.joueurs.length) && !sansEquipe.length && !envoi);
 	const peutAjouterSession = $derived(!!sform.date && Number.parseInt(sform.tour, 10) >= sform.min && !envoi);
 
+	/** Template du jeu s'il y en a un, sinon le premier. */
+	const templatePour = (jeu: string) => (data.templates.find((t) => t.jeu === jeu) ?? data.templates[0])?.id ?? null;
 	function ouvrirAjout() {
-		form = { nom: '', jeu: filtreJeu !== 'tous' ? filtreJeu : '', jaquette: '', toursMax: '', prochaineSession: '', heureSession: '', statut: 'en_cours', joueurs: data.moi ? [data.moi.id] : [], enEquipes: false, equipes: [], gagnants: [] };
+		const jeu = filtreJeu !== 'tous' ? filtreJeu : '';
+		form = {
+			nom: '',
+			jeu,
+			jaquette: '',
+			toursMax: '',
+			prochaineSession: '',
+			heureSession: '',
+			statut: 'en_cours',
+			joueurs: data.moi ? [data.moi.id] : [],
+			enEquipes: false,
+			equipes: [],
+			gagnants: [],
+			feuille: data.templates.length ? 'template' : 'aucune',
+			templateId: templatePour(jeu)
+		};
 		menu = null;
 		modale = 'nouvelle';
 	}
@@ -146,7 +207,9 @@
 			joueurs: [...p.joueurs],
 			enEquipes: p.equipes.length > 0,
 			equipes: p.equipes.map((e) => ({ cle: ++cleEquipe, nom: e.nom, couleur: e.couleur, gagnante: e.gagnante, membres: [...e.membres] })),
-			gagnants: [...p.gagnants]
+			gagnants: [...p.gagnants],
+			feuille: 'aucune',
+			templateId: null
 		};
 		menu = null;
 		modale = p.id;
@@ -230,7 +293,8 @@
 			statut: form.statut,
 			joueurs: form.joueurs,
 			equipes: form.enEquipes ? JSON.stringify(form.equipes.map(({ nom, couleur, gagnante, membres }) => ({ nom, couleur, gagnante, membres }))) : '[]',
-			gagnants: form.statut === 'terminee' && !form.enEquipes ? form.gagnants : []
+			gagnants: form.statut === 'terminee' && !form.enEquipes ? form.gagnants : [],
+			...(modale === 'nouvelle' ? { feuille: form.feuille, templateId: form.feuille === 'template' ? form.templateId : null } : {})
 		});
 		envoi = false;
 		if (r) {
@@ -367,6 +431,14 @@
 							{#if p.statut === 'terminee' && phraseVictoire(p, prenom)}
 								<div class="victoire"><i class="icon-trophy" aria-hidden="true"></i>{phraseVictoire(p, prenom)}</div>
 							{/if}
+							<div class="c-feuille">
+								{#if p.feuille}
+									<span class="cf-source">{sourceFeuille(p)}</span>
+									<span class="cf-texte">{phraseFeuille(p)}</span>
+								{:else}
+									<span class="cf-source">Pas de feuille de score</span>
+								{/if}
+							</div>
 							<div class="c-pied">
 								<AvatarGroup personnes={personnes(p)} taille={24} />
 								{#if aVenir(p)}
@@ -401,6 +473,16 @@
 											<span class="prochaine grande"><i class="icon-calendar-clock" aria-hidden="true"></i>{quandProchaine(p, true)}</span>
 										</div>
 									{/if}
+									<div class="bloc">
+										<span class="nh-overline">Feuille de score</span>
+										{#if p.feuille}
+											<span class="pf-texte">{phraseFeuille(p)}</span>
+											<span class="sub" style="white-space:normal">{p.feuille.template ? `Barème copié de « ${p.feuille.template} »` : 'Barème propre à la partie'}</span>
+										{:else}
+											<span class="sub" style="white-space:normal">Pas de feuille de score pour cette partie.</span>
+											{#if edition}<button type="button" class="nh-btn nh-btn--outline nh-btn--sm ajout-feuille" onclick={() => (ajoutFeuille = { partie: p, mode: data.templates.length ? 'template' : 'vide', templateId: templatePour(p.jeu) })}><i class="icon-plus" aria-hidden="true"></i>Ajouter une feuille</button>{/if}
+										{/if}
+									</div>
 									<div class="bloc">
 										<span class="nh-overline">Joueurs</span>
 										{#snippet ligneJoueur(id: number, gagne: boolean)}
@@ -480,8 +562,15 @@
 				</div>
 				<div class="nh-field">
 					<label class="nh-field__label" for="p-jaquette">Jaquette</label>
-					<div class="nh-input"><input id="p-jaquette" type="url" bind:value={form.jaquette} placeholder="https://…" /></div>
-					<div class="nh-field__hint">Facultatif. Lien d'une image, au format 16/9 de préférence.</div>
+					<div class="jaquette-ligne">
+						{#if form.jaquette}<img class="jaquette-apercu" src={form.jaquette} alt="" />{/if}
+						<div class="nh-input" style="flex:1;min-width:0"><input id="p-jaquette" bind:value={form.jaquette} placeholder="https://…" /></div>
+						<label class="nh-btn nh-btn--outline envoi-image" class:occupe={envoiImage}>
+							<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="cache" onchange={envoyerJaquette} disabled={envoiImage} />
+							<i class="icon-{envoiImage ? 'loader' : 'upload'}" aria-hidden="true"></i>Envoyer
+						</label>
+					</div>
+					<div class="nh-field__hint">Facultatif. Lien d'une image ou image envoyée (16/9 de préférence, 10 Mo au plus).</div>
 				</div>
 				<div class="nh-field">
 					<label class="nh-field__label" for="p-max">Limite de tours</label>
@@ -532,6 +621,9 @@
 						{/if}
 					{/if}
 				</div>
+				{#if modale === 'nouvelle'}
+					<ChoixFeuille templates={data.templates} bind:mode={form.feuille} bind:templateId={form.templateId} />
+				{/if}
 				<div class="groupe">
 					<span class="nh-field__label">Statut</span>
 					<div class="tags">
@@ -573,7 +665,9 @@
 								{/each}
 							{/if}
 						</div>
-						<div class="nh-field__hint">Plusieurs choix possibles en cas d'égalité.</div>
+						<div class="nh-field__hint">
+							Plusieurs choix possibles en cas d'égalité.{#if !form.enEquipes && (modale === 'nouvelle' ? form.feuille !== 'aucune' : data.parties.find((x) => x.id === modale)?.feuille)} Laisse vide : les premiers du classement gagnent.{/if}
+						</div>
 					</div>
 				{/if}
 			</div>
@@ -606,7 +700,76 @@
 	</Dialog>
 {/if}
 
+{#if ajoutFeuille}
+	<Dialog titre="Ajouter une feuille" description="{ajoutFeuille.partie.nom} · {ajoutFeuille.partie.jeu}" onfermer={() => (ajoutFeuille = null)}>
+		<form class="form" onsubmit={(e) => { e.preventDefault(); validerAjoutFeuille(); }}>
+			<ChoixFeuille templates={data.templates} bind:mode={ajoutFeuille.mode} bind:templateId={ajoutFeuille.templateId} sansFeuille={false} />
+			<div class="pied">
+				<span style="margin-left:auto"><button type="button" class="nh-btn nh-btn--ghost" onclick={() => (ajoutFeuille = null)}>Annuler</button></span>
+				<button class="nh-btn nh-btn--primary" disabled={envoi || (ajoutFeuille.mode === 'template' && !ajoutFeuille.templateId)}>Ajouter</button>
+			</div>
+		</form>
+	</Dialog>
+{/if}
+
 <style>
+	.c-feuille {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--border-subtle);
+		min-width: 0;
+	}
+	.cf-source {
+		font: var(--type-body-sm);
+		color: var(--fg-3);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.cf-texte,
+	.pf-texte {
+		color: var(--fg-1);
+		font-weight: 600;
+	}
+	.ajout-feuille {
+		align-self: flex-start;
+		min-height: 44px;
+	}
+	.jaquette-ligne {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.jaquette-apercu {
+		width: 80px;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border-radius: var(--radius-sm);
+		flex: none;
+	}
+	.envoi-image {
+		position: relative;
+		flex: none;
+		min-height: 44px;
+		cursor: pointer;
+	}
+	.envoi-image:focus-within {
+		outline: 3px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+	.envoi-image.occupe {
+		opacity: 0.7;
+		cursor: progress;
+	}
+	.cache {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
 	.entete {
 		display: flex;
 		flex-direction: column;
