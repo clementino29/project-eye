@@ -435,6 +435,7 @@
 								{#if p.feuille}
 									<span class="cf-source">{sourceFeuille(p)}</span>
 									<span class="cf-texte">{phraseFeuille(p)}</span>
+									<a class="cf-lien" href="/jeux/parties/{p.id}" onclick={(e) => e.stopPropagation()}>{p.statut === 'terminee' ? 'Voir le classement final' : 'Ouvrir la feuille'}<i class="icon-arrow-right" aria-hidden="true"></i></a>
 								{:else}
 									<span class="cf-source">Pas de feuille de score</span>
 								{/if}
@@ -478,6 +479,10 @@
 										{#if p.feuille}
 											<span class="pf-texte">{phraseFeuille(p)}</span>
 											<span class="sub" style="white-space:normal">{p.feuille.template ? `Barème copié de « ${p.feuille.template} »` : 'Barème propre à la partie'}</span>
+											<span class="pf-liens">
+												<a class="nh-btn nh-btn--outline nh-btn--sm" href="/jeux/parties/{p.id}"><i class="icon-trophy" aria-hidden="true"></i>Classement</a>
+												{#if data.moi && p.joueurs.includes(data.moi.id)}<a class="nh-btn nh-btn--outline nh-btn--sm" href="/jeux/parties/{p.id}/feuilles?joueur={data.moi.id}"><i class="icon-clipboard-list" aria-hidden="true"></i>Ma feuille</a>{/if}
+											</span>
 										{:else}
 											<span class="sub" style="white-space:normal">Pas de feuille de score pour cette partie.</span>
 											{#if edition}<button type="button" class="nh-btn nh-btn--outline nh-btn--sm ajout-feuille" onclick={() => (ajoutFeuille = { partie: p, mode: data.templates.length ? 'template' : 'vide', templateId: templatePour(p.jeu) })}><i class="icon-plus" aria-hidden="true"></i>Ajouter une feuille</button>{/if}
@@ -732,6 +737,23 @@
 	.pf-texte {
 		color: var(--fg-1);
 		font-weight: 600;
+	}
+	.cf-lien {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		align-self: flex-start;
+		min-height: 32px;
+		font: var(--type-body-sm);
+		font-weight: 600;
+	}
+	.pf-liens {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	.pf-liens .nh-btn {
+		min-height: 44px;
 	}
 	.ajout-feuille {
 		align-self: flex-start;
