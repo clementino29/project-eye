@@ -8,10 +8,12 @@ import { ORDRE_PARTIE } from '#lib/libelles.ts';
 import { tourActuel, type EquipePartie } from '#lib/parties.ts';
 import { lireEquipes } from '#lib/server/equipes.ts';
 import { estHeure, estJour } from '#lib/commune.ts';
-import { creerFeuille, gagnantsFeuille, MODES_FEUILLE, resumeFeuille } from '#lib/server/feuilles.ts';
+import { creerFeuille, gagnantsFeuille, MODES_FEUILLE, peutGererPartie, resumeFeuille } from '#lib/server/feuilles.ts';
+import { changerStatut, gerer, nettoyerRetires, noter, supprimerPartie } from '#lib/server/gestion-partie.ts';
 import { lireJaquette, supprimerJaquette } from '#lib/server/jaquettes.ts';
 
 // Lisible sans connexion (lecture seule) ; toutes les actions demandent un membre.
+// Modifier, changer le statut, supprimer ou ajouter une feuille : créateur de la partie et admins seulement.
 export const load = ({ locals }) => {
 	const moi = lecteur(locals);
 	const base = db();
@@ -38,6 +40,8 @@ export const load = ({ locals }) => {
 			// Jaquette propre à la partie (vignettes et fond flou), sans lien avec la liste des jeux.
 			image: p.jaquette,
 			statut: p.statut,
+			// Le créateur et les admins gèrent la partie (Modifier, statut, Admin).
+			gerable: peutGererPartie(p, moi),
 			toursMax: p.toursMax,
 			prochaineSession: p.prochaineSession,
 			heureSession: p.heureSession,
@@ -89,8 +93,12 @@ export const actions = {
 		// Feuille de score, choisie à la création seulement (ensuite : « Ajouter une feuille »).
 		const modeFeuille = id ? 'aucune' : (parmi(texte(f, 'feuille'), MODES_FEUILLE) ?? 'aucune');
 		const base = db();
-		const avant = id ? base.select().from(schema.parties).where(eq(schema.parties.id, id)).get() : undefined;
-		if (id && !avant) return fail(404, { erreur: 'Partie introuvable.' });
+		let avant: (typeof schema.parties.$inferSelect) | undefined;
+		if (id) {
+			const g = gerer(moi, id, base);
+			if ('erreur' in g) return fail(g.statut, { erreur: g.erreur });
+			avant = g.partie;
+		}
 		// Prochaine session (facultative), annoncée sur Discord la veille. Une partie terminée n'en a plus.
 		const prochaine = texte(f, 'prochaineSession', 10);
 		const heure = texte(f, 'heureSession', 5);
@@ -131,6 +139,12 @@ export const actions = {
 			const aFeuille = avant?.aFeuille || modeFeuille !== 'aucune';
 			const vainqueurs = terminee && !equipes.length && !gagnants.length && aFeuille ? gagnantsFeuille(partieId, joueurs, tx) : gagnants;
 			for (const membreId of vainqueurs) tx.insert(schema.gagnantsPartie).values({ partieId, membreId }).run();
+			if (avant) {
+				// Joueurs retirés : leurs valeurs et titres partent.
+				nettoyerRetires(tx, partieId);
+				noter(tx, partieId, moi.id, 'partie_modifiee');
+				if (avant.statut !== statut) noter(tx, partieId, moi.id, 'statut', { ancien: avant.statut, nouveau: statut });
+			}
 		});
 		// Ancienne jaquette envoyée sur le hub, remplacée : le fichier part.
 		if (avant?.jaquette && avant.jaquette !== valeurs.jaquette) supprimerJaquette(avant.jaquette);
@@ -138,57 +152,41 @@ export const actions = {
 	},
 
 	statut: async ({ request, locals }) => {
-		exigerMembre(locals);
+		const moi = exigerMembre(locals);
 		const f = await request.formData();
 		const id = entier(f, 'id');
 		const statut = parmi(texte(f, 'statut'), ORDRE_PARTIE);
 		if (!id || !statut) return fail(400, { erreur: 'Statut inconnu.' });
-		db().transaction((tx) => {
-			const ancien = tx.select({ statut: schema.parties.statut }).from(schema.parties).where(eq(schema.parties.id, id)).get();
-			tx.update(schema.parties)
-				.set(statut === 'terminee' ? { statut, prochaineSession: null, heureSession: null } : { statut })
-				.where(eq(schema.parties.id, id))
-				.run();
-			const p = tx.select().from(schema.parties).where(eq(schema.parties.id, id)).get();
-			// Partie à feuille qui se termine (chacun pour soi) : les premiers du classement gagnent.
-			if (statut === 'terminee' && p?.aFeuille && ancien?.statut !== 'terminee') {
-				const aEquipes = tx.select().from(schema.equipes).where(eq(schema.equipes.partieId, id)).all().length > 0;
-				if (!aEquipes) {
-					const joueurs = tx.select().from(schema.participations).where(eq(schema.participations.partieId, id)).all().map((x) => x.membreId);
-					tx.delete(schema.gagnantsPartie).where(eq(schema.gagnantsPartie.partieId, id)).run();
-					for (const membreId of gagnantsFeuille(id, joueurs, tx)) tx.insert(schema.gagnantsPartie).values({ partieId: id, membreId }).run();
-				}
-			}
-			// Une partie qui reprend n'a plus de vainqueur.
-			if (statut !== 'terminee') {
-				tx.delete(schema.gagnantsPartie).where(eq(schema.gagnantsPartie.partieId, id)).run();
-				tx.update(schema.equipes).set({ gagnante: false }).where(eq(schema.equipes.partieId, id)).run();
-			}
-		});
+		const r = changerStatut(moi, id, statut);
+		if ('erreur' in r) return fail(r.statut, { erreur: r.erreur });
 		return { ok: null };
 	},
 
 	supprimer: async ({ request, locals }) => {
-		exigerMembre(locals);
+		const moi = exigerMembre(locals);
 		const id = entier(await request.formData(), 'id');
 		if (!id) return fail(400, { erreur: 'Partie inconnue.' });
-		const p = db().delete(schema.parties).where(eq(schema.parties.id, id)).returning({ jaquette: schema.parties.jaquette }).get();
-		supprimerJaquette(p?.jaquette);
-		return { ok: 'Partie supprimée' };
+		const r = supprimerPartie(moi, id);
+		if ('erreur' in r) return fail(r.statut, { erreur: r.erreur });
+		return r;
 	},
 
 	/** Donne une feuille de score à une partie qui n'en a pas (depuis un template, ou vide). */
 	ajouterFeuille: async ({ request, locals }) => {
-		exigerMembre(locals);
+		const moi = exigerMembre(locals);
 		const f = await request.formData();
 		const id = entier(f, 'id');
 		const mode = parmi(texte(f, 'feuille'), MODES_FEUILLE);
 		if (!id || !mode || mode === 'aucune') return fail(400, { erreur: 'Choisis une feuille.' });
 		const base = db();
-		const p = base.select().from(schema.parties).where(eq(schema.parties.id, id)).get();
-		if (!p) return fail(404, { erreur: 'Partie introuvable.' });
-		if (p.aFeuille) return fail(409, { erreur: 'Cette partie a déjà une feuille de score.' });
-		const erreur = base.transaction((tx) => creerFeuille(tx, id, mode, entier(f, 'templateId')));
+		const g = gerer(moi, id, base);
+		if ('erreur' in g) return fail(g.statut, { erreur: g.erreur });
+		if (g.partie.aFeuille) return fail(409, { erreur: 'Cette partie a déjà une feuille de score.' });
+		const erreur = base.transaction((tx) => {
+			const e = creerFeuille(tx, id, mode, entier(f, 'templateId'));
+			if (!e) noter(tx, id, moi.id, 'feuille_ajoutee', { mode });
+			return e;
+		});
 		if (erreur) return fail(400, erreur);
 		return { ok: 'Feuille de score ajoutée' };
 	},

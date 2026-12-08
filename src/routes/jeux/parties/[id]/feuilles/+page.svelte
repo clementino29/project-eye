@@ -104,7 +104,7 @@
 				{/each}
 			</div>
 		{/if}
-		<OngletsPartie id={p.id} actif="feuilles" admin={false} />
+		<OngletsPartie id={p.id} actif="feuilles" admin={data.peutGerer} />
 	</header>
 
 	{#if !f}
@@ -183,7 +183,10 @@
 						{/each}
 					</section>
 				{:else}
-					<section class="nh-card vide"><p>Le barème de cette partie est encore vide.</p></section>
+					<section class="nh-card vide">
+						<p>Le barème de cette partie est encore vide.</p>
+						{#if data.peutGerer}<a class="nh-btn nh-btn--outline" href="/jeux/parties/{p.id}/bareme"><i class="icon-pencil" aria-hidden="true"></i>Écrire le barème</a>{/if}
+					</section>
 				{/each}
 			</div>
 

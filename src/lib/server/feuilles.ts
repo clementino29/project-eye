@@ -170,7 +170,7 @@ export function reclamerTitre(moi: Qui, partieId: number, critereId: number, bas
 			.run();
 		if (r.changes !== 1) return false;
 		tx.insert(schema.historiquePartie)
-			.values({ partieId, auteurId: moiId, action: 'titre_reclame', donnees: JSON.stringify({ critereId, titre: t.libelle, joueurId: moiId }) })
+			.values({ partieId, auteurId: moiId, date: Date.now(), action: 'titre_reclame', donnees: JSON.stringify({ critereId, titre: t.libelle, joueurId: moiId }) })
 			.run();
 		return true;
 	});
@@ -196,7 +196,7 @@ export function rendreTitre(moi: Qui, partieId: number, critereId: number, base:
 			.run();
 		if (r.changes !== 1) return false;
 		tx.insert(schema.historiquePartie)
-			.values({ partieId, auteurId: moiId, action: 'titre_rendu', donnees: JSON.stringify({ critereId, titre: t.libelle, joueurId: moiId }) })
+			.values({ partieId, auteurId: moiId, date: Date.now(), action: 'titre_rendu', donnees: JSON.stringify({ critereId, titre: t.libelle, joueurId: moiId }) })
 			.run();
 		return true;
 	});

@@ -90,7 +90,10 @@ describe('feuille à la création', () => {
 
 	it('modifier une partie ne touche pas à sa feuille', async () => {
 		const r = await creer({ feuille: 'template', templateId: String(shrimpy) });
-		await actions.enregistrer(requete(tom, { id: String(r.id), nom: 'Renommée', jeu: 'Civilization VI', joueurs: [String(lea.id)], statut: 'en_cours', feuille: 'aucune' }));
+		const champs = { id: String(r.id), nom: 'Renommée', jeu: 'Civilization VI', joueurs: [String(lea.id)], statut: 'en_cours', feuille: 'aucune' };
+		// Tom n'est ni le créateur ni admin : refusé.
+		expect(await actions.enregistrer(requete(tom, champs))).toMatchObject({ status: 403 });
+		await actions.enregistrer(requete(lea, champs));
 		expect(partie(r.id!)).toMatchObject({ nom: 'Renommée', aFeuille: true, templateSourceId: shrimpy, creeParId: lea.id });
 		expect(lireBareme({ partieId: r.id! })).toHaveLength(3);
 	});

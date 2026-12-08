@@ -30,11 +30,18 @@ describe('actions des parties', () => {
 		expect(db().select().from(schema.gagnantsPartie).all()).toHaveLength(0);
 	});
 
-	it('garde la jaquette (lien http seulement) et le créateur d’origine quand un autre modifie', async () => {
+	it('garde la jaquette (lien http seulement) ; seuls le créateur et les admins modifient', async () => {
 		const id = db().select().from(schema.parties).get()!.id;
 		const champs = { id: String(id), nom: 'Pangée', jeu: 'Civ VI', joueurs: [String(moi.id)], statut: 'en_cours' };
-		const parTom = { ...(requete({ ...champs, jaquette: 'https://exemple.fr/civ.jpg' }) as object), locals: { membre: tom } } as never;
-		await actions.enregistrer(parTom);
+		const comme = (membre: Membre, c: Record<string, string | string[]>) => ({ ...(requete(c) as object), locals: { membre } }) as never;
+		// Tom n'a pas créé la partie : refusé, rien ne bouge.
+		expect(await actions.enregistrer(comme(tom, { ...champs, nom: 'Volée' }))).toMatchObject({ status: 403 });
+		expect(await actions.statut(comme(tom, { id: String(id), statut: 'terminee' }))).toMatchObject({ status: 403 });
+		expect(await actions.supprimer(comme(tom, { id: String(id) }))).toMatchObject({ status: 403 });
+		expect(db().select().from(schema.parties).get()).toMatchObject({ nom: 'Pangée', statut: 'en_cours' });
+		// Un admin peut, et le créateur d'origine reste.
+		const admin = db().insert(schema.membres).values({ authentikId: 'adm', pseudo: 'adm', nom: 'Admin', role: 'admin' }).returning().get();
+		await actions.enregistrer(comme(admin, { ...champs, jaquette: 'https://exemple.fr/civ.jpg' }));
 		expect(db().select().from(schema.parties).get()).toMatchObject({ jaquette: 'https://exemple.fr/civ.jpg', creeParId: moi.id });
 		await actions.enregistrer(requete({ ...champs, jaquette: 'javascript:alert(1)' }));
 		expect(db().select().from(schema.parties).get()!.jaquette).toBeNull();
