@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.ts';
 import { exigerMembre, lecteur } from '#lib/server/garde.ts';
 import { tousLesMembres } from '#lib/server/membres.ts';
-import { entier, ids, parmi, texte } from '#lib/server/formulaires.ts';
+import { entier, ids, parmi, texte, urlImage } from '#lib/server/formulaires.ts';
 import { ORDRE_PARTIE } from '#lib/libelles.ts';
 import { tourActuel, type EquipePartie } from '#lib/parties.ts';
 import { lireEquipes } from '#lib/server/equipes.ts';
@@ -17,9 +17,6 @@ export const load = ({ locals }) => {
 	const equipes = base.select().from(schema.equipes).orderBy(schema.equipes.ordre, schema.equipes.id).all();
 	const gagnants = base.select().from(schema.gagnantsPartie).all();
 	const sessions = base.select().from(schema.sessionsPartie).all();
-	// Image du jeu (liste des jeux) pour les vignettes et le fond flou.
-	const images = new Map<number, string>();
-	for (const j of base.select({ id: schema.jeux.id, image: schema.jeux.image }).from(schema.jeux).all()) if (j.image) images.set(j.id, j.image);
 	const parties = base
 		.select()
 		.from(schema.parties)
@@ -28,7 +25,8 @@ export const load = ({ locals }) => {
 			id: p.id,
 			nom: p.nom,
 			jeu: p.jeuNom,
-			image: (p.jeuId && images.get(p.jeuId)) || null,
+			// Jaquette propre à la partie (vignettes et fond flou), sans lien avec la liste des jeux.
+			image: p.jaquette,
 			statut: p.statut,
 			toursMax: p.toursMax,
 			prochaineSession: p.prochaineSession,
@@ -50,9 +48,8 @@ export const load = ({ locals }) => {
 				.filter((s) => s.partieId === p.id)
 				.map((s) => ({ id: s.id, date: s.date, tourAtteint: s.tourAtteint, note: s.note }))
 		}));
-	// Suggestions pour le champ « Jeu » : les jeux de la liste et ceux déjà utilisés.
-	const titres = base.select({ titre: schema.jeux.titre }).from(schema.jeux).all().map((j) => j.titre);
-	const nomsJeux = [...new Set([...titres, ...parties.map((p) => p.jeu)])].sort((a, b) => a.localeCompare(b, 'fr'));
+	// Suggestions pour le champ « Jeu » : les jeux des parties existantes (pas la liste des jeux).
+	const nomsJeux = [...new Set(parties.map((p) => p.jeu))].sort((a, b) => a.localeCompare(b, 'fr'));
 	return { parties, membres: tousLesMembres({ visiteur: !moi }), nomsJeux };
 };
 
@@ -60,7 +57,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const actions = {
 	enregistrer: async ({ request, locals }) => {
-		exigerMembre(locals);
+		const moi = exigerMembre(locals);
 		const f = await request.formData();
 		const nom = texte(f, 'nom', 120);
 		const jeuNom = texte(f, 'jeu', 120);
@@ -77,8 +74,6 @@ export const actions = {
 		const gagnants = terminee && !equipes.length ? ids(f, 'gagnants').filter((g) => joueurs.includes(g)) : [];
 		const id = entier(f, 'id');
 		const base = db();
-		// Relie la partie au jeu de la liste quand le nom correspond.
-		const jeu = base.select({ id: schema.jeux.id }).from(schema.jeux).where(eq(schema.jeux.titre, jeuNom)).get();
 		// Prochaine session (facultative), annoncée sur Discord la veille. Une partie terminée n'en a plus.
 		const prochaine = texte(f, 'prochaineSession', 10);
 		const heure = texte(f, 'heureSession', 5);
@@ -87,7 +82,7 @@ export const actions = {
 		const valeurs = {
 			nom,
 			jeuNom,
-			jeuId: jeu?.id ?? null,
+			jaquette: urlImage(texte(f, 'jaquette', 500)),
 			statut,
 			toursMax: max && max > 0 ? max : null,
 			prochaineSession: terminee ? null : prochaine || null,
@@ -96,7 +91,7 @@ export const actions = {
 		let partieId = id;
 		base.transaction((tx) => {
 			if (partieId) tx.update(schema.parties).set(valeurs).where(eq(schema.parties.id, partieId)).run();
-			else partieId = tx.insert(schema.parties).values(valeurs).returning({ id: schema.parties.id }).get().id;
+			else partieId = tx.insert(schema.parties).values({ ...valeurs, creeParId: moi.id }).returning({ id: schema.parties.id }).get().id;
 			tx.delete(schema.participations).where(eq(schema.participations.partieId, partieId)).run();
 			tx.delete(schema.equipes).where(eq(schema.equipes.partieId, partieId)).run();
 			tx.delete(schema.gagnantsPartie).where(eq(schema.gagnantsPartie.partieId, partieId)).run();
