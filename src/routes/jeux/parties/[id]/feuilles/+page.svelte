@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Feuille de score d'un joueur : sections Solo, Titres, Malus sur une page, total à droite.
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Lueur from '#lib/components/Lueur.svelte';
@@ -54,6 +54,19 @@
 	const score = $derived(classement.find((l) => l.membreId === choisi));
 	const tousTitres = $derived(f ? f.sections.filter((s) => s.mode === 'unique').flatMap((s) => s.criteres) : []);
 	const detenteur = (critereId: number) => f?.detenteurs.find((d) => d.critereId === critereId)?.membreId ?? null;
+
+	// Titres : on ne réclame ou ne rend que pour soi, sur sa propre feuille, partie en cours (le serveur vérifie).
+	const gereTitres = $derived(!!data.moi && data.moi.id === choisi && ids.includes(choisi) && p.statut === 'en_cours');
+	let aConfirmer = $state<number | null>(null);
+	let envoiTitre = $state<number | null>(null);
+	async function titre(action: 'reclamer' | 'rendre', critereId: number) {
+		envoiTitre = critereId;
+		const r = await envoyer(`?/${action}`, { critereId });
+		// Refusé (ex. « Trop tard, X l'a pris ») : on recharge pour afficher le nouveau détenteur.
+		if (!r) await invalidate('hub:partie');
+		envoiTitre = null;
+		aConfirmer = null;
+	}
 
 	async function changer(c: CritereBareme, v: number) {
 		if (!modifiable) return;
@@ -145,10 +158,19 @@
 											<div class="titre-etat">
 												{#if d === choisi}
 													<span class="nh-badge nh-badge--accent"><i class="icon-trophy" aria-hidden="true"></i>{data.moi?.id === choisi ? 'À toi' : `À ${prenom(d)}`}</span>
+													{#if gereTitres && c.attribution === 'reclamation'}
+														<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm" disabled={envoiTitre === c.id} onclick={() => titre('rendre', c.id)} aria-label="Rendre le titre : {c.libelle}">Rendre</button>
+													{/if}
 												{:else if d !== null}
 													<span class="pris"><i class="icon-lock" aria-hidden="true"></i>Pris par {prenom(d)}</span>
 												{:else if c.attribution === 'admin'}
 													<span class="pris"><i class="icon-shield" aria-hidden="true"></i>Donné par l'admin</span>
+												{:else if gereTitres && aConfirmer === c.id}
+													<span class="confirmer-txt" id="conf-{c.id}">Il est à toi ?</span>
+													<button type="button" class="nh-btn nh-btn--primary nh-btn--sm" aria-describedby="conf-{c.id}" disabled={envoiTitre === c.id} onclick={() => titre('reclamer', c.id)}>Confirmer</button>
+													<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm" disabled={envoiTitre === c.id} onclick={() => (aConfirmer = null)}>Annuler</button>
+												{:else if gereTitres}
+													<button type="button" class="nh-btn nh-btn--outline nh-btn--sm" onclick={() => (aConfirmer = c.id)} aria-label="Réclamer le titre : {c.libelle}"><i class="icon-hand" aria-hidden="true"></i>Réclamer</button>
 												{:else}
 													<span class="libre">Libre</span>
 												{/if}
@@ -428,6 +450,10 @@
 	}
 	.libre {
 		color: var(--green-300);
+	}
+	.confirmer-txt {
+		font: var(--type-body-sm);
+		color: var(--fg-2);
 	}
 	.cote {
 		display: flex;
