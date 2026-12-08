@@ -5,6 +5,7 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Lueur from '#lib/components/Lueur.svelte';
 	import OngletsPartie from '#lib/components/scores/OngletsPartie.svelte';
+	import Bandeau from '#lib/components/scores/Bandeau.svelte';
 	import { envoyer } from '#lib/actions.ts';
 	import { artJeu } from '#lib/design/art.ts';
 	import { STATUTS_PARTIE } from '#lib/libelles.ts';
@@ -31,10 +32,11 @@
 	const estAdmin = $derived(data.moi?.role === 'admin');
 	const modifiable = $derived(!!data.moi && ids.includes(choisi) && (estAdmin || (data.moi.id === choisi && p.statut === 'en_cours')));
 	const raisonLecture = $derived.by(() => {
-		if (!data.moi) return 'Connecte-toi pour remplir ta feuille.';
-		if (data.moi.id !== choisi) return `Tu regardes la feuille de ${prenom(choisi)} : seule la tienne se modifie.`;
-		if (p.statut !== 'en_cours') return `Partie ${STATUTS_PARTIE[p.statut].l.toLowerCase()} : la feuille est en lecture seule.`;
-		return '';
+		if (!data.moi) return { texte: 'Connecte-toi pour remplir ta feuille et réclamer des titres.', ton: 'info' as const, icone: 'eye' };
+		if (p.statut === 'terminee') return { texte: 'Partie terminée : les feuilles sont figées.', ton: 'succes' as const, icone: 'trophy' };
+		if (p.statut === 'en_pause') return { texte: 'Partie en pause : les feuilles sont en lecture seule jusqu’à la reprise.', ton: 'attente' as const, icone: 'pause' };
+		if (data.moi.id !== choisi) return { texte: `Tu regardes la feuille de ${prenom(choisi)} : seule la tienne se modifie.`, ton: 'info' as const, icone: 'eye' };
+		return null;
 	});
 
 	// Valeurs en cours d'envoi : affichées tout de suite, remplacées par celles du serveur au retour.
@@ -88,7 +90,7 @@
 
 <Lueur jaquette={{ art: artJeu(p.jeu), image: p.jaquette }} />
 
-<main class="nh-page" style="gap:var(--space-8)">
+<main class="nh-page zone-scores" style="gap:var(--space-8)">
 	<header class="entete">
 		<div class="col">
 			<a class="surtitre" href="/jeux/parties/{p.id}">{p.nom} · feuille de score</a>
@@ -99,7 +101,7 @@
 			<div class="choix" role="group" aria-label="Choisir la feuille">
 				{#each data.joueurs as j (j.id)}
 					<button type="button" class="nh-tag nh-tag--clickable joueur" class:nh-tag--selected={j.id === choisi} aria-pressed={j.id === choisi} onclick={() => choisir(j.id)}>
-						<Avatar nom={j.nom} src={j.photo} taille={28} />{j.nom.split(' ')[0]}{#if data.moi?.id === j.id}<span class="toi">(toi)</span>{/if}
+						<span class="av" aria-hidden="true"><Avatar nom={j.nom} src={j.photo} taille={28} /></span>{j.nom.split(' ')[0]}{#if data.moi?.id === j.id}<span class="toi">(toi)</span>{/if}
 					</button>
 				{/each}
 			</div>
@@ -116,7 +118,9 @@
 		<section class="nh-card vide"><p>Personne ne joue encore à cette partie.</p></section>
 	{:else}
 		{#if raisonLecture && !modifiable}
-			<p class="bandeau"><i class="icon-eye" aria-hidden="true"></i>{raisonLecture}</p>
+			<Bandeau {...raisonLecture} />
+		{:else if modifiable && estAdmin && (p.statut !== 'en_cours' || data.moi?.id !== choisi)}
+			<Bandeau texte="Correction admin : tu modifies la feuille de {prenom(choisi)}{p.statut !== 'en_cours' ? `, partie ${STATUTS_PARTIE[p.statut].l.toLowerCase()}` : ''}." icone="shield" ton="attente" />
 		{/if}
 		<div class="grille">
 			<div class="sections">
@@ -278,16 +282,6 @@
 		gap: var(--space-4);
 		padding: var(--space-6);
 		color: var(--fg-2);
-	}
-	.bandeau {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-		border-radius: var(--radius-md);
-		background: var(--blue-900);
-		color: var(--blue-300);
-		font: var(--type-body-sm);
 	}
 	.grille {
 		display: grid;
