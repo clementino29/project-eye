@@ -48,7 +48,7 @@
 				<a class="nh-btn nh-btn--primary" href="/jeux/parties/{p.id}/feuilles?joueur={data.moi?.id}">{p.statut === 'en_cours' ? 'Remplir ma feuille' : 'Voir ma feuille'}<i class="icon-arrow-right" aria-hidden="true"></i></a>
 			{/if}
 		</div>
-		<OngletsPartie id={p.id} actif="classement" admin={false} />
+		<OngletsPartie id={p.id} actif="classement" admin={data.peutGerer} />
 	</header>
 
 	{#if !f}

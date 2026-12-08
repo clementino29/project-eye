@@ -406,8 +406,8 @@
 							<div class="c-tete">
 								<span class="c-nom">{p.nom}</span>
 								<div class="statut">
-									<button type="button" class="nh-unset" style:cursor={edition ? 'pointer' : 'default'} aria-haspopup={edition ? 'menu' : undefined} aria-expanded={edition ? menu === p.id : undefined} aria-label="Statut : {ST[p.statut].l}" onclick={(e) => { e.stopPropagation(); if (edition) menu = menu === p.id ? null : p.id; }}>
-										<span class="pill-statut"><StatusPill pastille={PASTILLES_PARTIE[p.statut]} />{#if edition}<i class="icon-chevron-down" style="font-size:12px;color:var(--fg-2)" aria-hidden="true"></i>{/if}</span>
+									<button type="button" class="nh-unset" style:cursor={edition && p.gerable ? 'pointer' : 'default'} aria-haspopup={edition && p.gerable ? 'menu' : undefined} aria-expanded={edition && p.gerable ? menu === p.id : undefined} aria-label="Statut : {ST[p.statut].l}" onclick={(e) => { e.stopPropagation(); if (edition && p.gerable) menu = menu === p.id ? null : p.id; }}>
+										<span class="pill-statut"><StatusPill pastille={PASTILLES_PARTIE[p.statut]} />{#if edition && p.gerable}<i class="icon-chevron-down" style="font-size:12px;color:var(--fg-2)" aria-hidden="true"></i>{/if}</span>
 									</button>
 									{#if menu === p.id}
 										<div class="nh-menu" role="menu" style="top:calc(100% + 6px);right:0;min-width:170px">
@@ -457,7 +457,7 @@
 								<span class="p-nom">{p.nom}</span>
 								<StatusPill pastille={PASTILLES_PARTIE[p.statut]} />
 								<span class="p-actions">
-									{#if edition}<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm" onclick={() => ouvrirEdition(p)}><i class="icon-pencil" aria-hidden="true"></i>Modifier</button>{/if}
+									{#if edition && p.gerable}<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm" onclick={() => ouvrirEdition(p)}><i class="icon-pencil" aria-hidden="true"></i>Modifier</button>{/if}
 									<button type="button" class="nh-btn nh-iconbtn nh-btn--ghost" aria-label="Fermer" onclick={() => (ouverte = null)}><i class="icon-x" aria-hidden="true"></i></button>
 								</span>
 							</div>
@@ -482,10 +482,11 @@
 											<span class="pf-liens">
 												<a class="nh-btn nh-btn--outline nh-btn--sm" href="/jeux/parties/{p.id}"><i class="icon-trophy" aria-hidden="true"></i>Classement</a>
 												{#if data.moi && p.joueurs.includes(data.moi.id)}<a class="nh-btn nh-btn--outline nh-btn--sm" href="/jeux/parties/{p.id}/feuilles?joueur={data.moi.id}"><i class="icon-clipboard-list" aria-hidden="true"></i>Ma feuille</a>{/if}
+												{#if p.gerable}<a class="nh-btn nh-btn--ghost nh-btn--sm" href="/jeux/parties/{p.id}/admin"><i class="icon-shield" aria-hidden="true"></i>Gérer</a>{/if}
 											</span>
 										{:else}
 											<span class="sub" style="white-space:normal">Pas de feuille de score pour cette partie.</span>
-											{#if edition}<button type="button" class="nh-btn nh-btn--outline nh-btn--sm ajout-feuille" onclick={() => (ajoutFeuille = { partie: p, mode: data.templates.length ? 'template' : 'vide', templateId: templatePour(p.jeu) })}><i class="icon-plus" aria-hidden="true"></i>Ajouter une feuille</button>{/if}
+											{#if edition && p.gerable}<button type="button" class="nh-btn nh-btn--outline nh-btn--sm ajout-feuille" onclick={() => (ajoutFeuille = { partie: p, mode: data.templates.length ? 'template' : 'vide', templateId: templatePour(p.jeu) })}><i class="icon-plus" aria-hidden="true"></i>Ajouter une feuille</button>{/if}
 										{/if}
 									</div>
 									<div class="bloc">
