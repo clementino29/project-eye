@@ -25,9 +25,19 @@ describe('actions des parties', () => {
 	it('crée une partie avec ses joueurs et ignore un gagnant tant qu’elle n’est pas terminée', async () => {
 		const r = (await actions.enregistrer(requete({ nom: 'Pangée', jeu: 'Civ VI', joueurs: [String(moi.id)], statut: 'en_cours', gagnants: String(moi.id) }))) as { id: number };
 		const p = db().select().from(schema.parties).get()!;
-		expect(p).toMatchObject({ id: r.id, nom: 'Pangée', jeuNom: 'Civ VI', toursMax: null });
+		expect(p).toMatchObject({ id: r.id, nom: 'Pangée', jeuNom: 'Civ VI', toursMax: null, creeParId: moi.id, jaquette: null, aFeuille: false });
 		expect(db().select().from(schema.participations).all()).toHaveLength(1);
 		expect(db().select().from(schema.gagnantsPartie).all()).toHaveLength(0);
+	});
+
+	it('garde la jaquette (lien http seulement) et le créateur d’origine quand un autre modifie', async () => {
+		const id = db().select().from(schema.parties).get()!.id;
+		const champs = { id: String(id), nom: 'Pangée', jeu: 'Civ VI', joueurs: [String(moi.id)], statut: 'en_cours' };
+		const parTom = { ...(requete({ ...champs, jaquette: 'https://exemple.fr/civ.jpg' }) as object), locals: { membre: tom } } as never;
+		await actions.enregistrer(parTom);
+		expect(db().select().from(schema.parties).get()).toMatchObject({ jaquette: 'https://exemple.fr/civ.jpg', creeParId: moi.id });
+		await actions.enregistrer(requete({ ...champs, jaquette: 'javascript:alert(1)' }));
+		expect(db().select().from(schema.parties).get()!.jaquette).toBeNull();
 	});
 
 	it('refuse une session qui ne fait pas avancer la partie', async () => {

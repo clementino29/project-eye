@@ -44,6 +44,7 @@
 	let form = $state({
 		nom: '',
 		jeu: '',
+		jaquette: '',
 		toursMax: '',
 		prochaineSession: '',
 		heureSession: '',
@@ -128,7 +129,7 @@
 	const peutAjouterSession = $derived(!!sform.date && Number.parseInt(sform.tour, 10) >= sform.min && !envoi);
 
 	function ouvrirAjout() {
-		form = { nom: '', jeu: filtreJeu !== 'tous' ? filtreJeu : '', toursMax: '', prochaineSession: '', heureSession: '', statut: 'en_cours', joueurs: data.moi ? [data.moi.id] : [], enEquipes: false, equipes: [], gagnants: [] };
+		form = { nom: '', jeu: filtreJeu !== 'tous' ? filtreJeu : '', jaquette: '', toursMax: '', prochaineSession: '', heureSession: '', statut: 'en_cours', joueurs: data.moi ? [data.moi.id] : [], enEquipes: false, equipes: [], gagnants: [] };
 		menu = null;
 		modale = 'nouvelle';
 	}
@@ -136,6 +137,7 @@
 		form = {
 			nom: p.nom,
 			jeu: p.jeu,
+			jaquette: p.image ?? '',
 			toursMax: p.toursMax ? String(p.toursMax) : '',
 			prochaineSession: aVenir(p) ?? '',
 			heureSession: aVenir(p) ? (p.heureSession ?? '') : '',
@@ -220,6 +222,7 @@
 			id: typeof modale === 'number' ? modale : null,
 			nom: form.nom,
 			jeu: form.jeu,
+			jaquette: form.jaquette,
 			toursMax: form.toursMax,
 			prochaineSession: form.statut === 'terminee' ? '' : form.prochaineSession,
 			heureSession: form.statut === 'terminee' || !form.prochaineSession ? '' : form.heureSession,
@@ -472,6 +475,11 @@
 					<label class="nh-field__label" for="p-jeu">Jeu</label>
 					<div class="nh-input"><input id="p-jeu" bind:value={form.jeu} list="jeux-connus" placeholder="Civilization VI" required /></div>
 					<datalist id="jeux-connus">{#each data.nomsJeux as n (n)}<option value={n}></option>{/each}</datalist>
+				</div>
+				<div class="nh-field">
+					<label class="nh-field__label" for="p-jaquette">Jaquette</label>
+					<div class="nh-input"><input id="p-jaquette" type="url" bind:value={form.jaquette} placeholder="https://…" /></div>
+					<div class="nh-field__hint">Facultatif. Lien d'une image, au format 16/9 de préférence.</div>
 				</div>
 				<div class="nh-field">
 					<label class="nh-field__label" for="p-max">Limite de tours</label>

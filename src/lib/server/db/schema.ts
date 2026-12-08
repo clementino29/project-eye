@@ -131,9 +131,8 @@ export const joueursJeu = sqliteTable(
 
 export const parties = sqliteTable('parties', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
-	/** Nom du jeu, saisi librement avec suggestions (comme dans le prototype). */
+	/** Nom du jeu, propre à la partie : pas de lien avec la liste des jeux (choix de Clément). */
 	jeuNom: text('jeu_nom').notNull(),
-	jeuId: integer('jeu_id').references(() => jeux.id, { onDelete: 'set null' }),
 	nom: text('nom').notNull(),
 	statut: text('statut', { enum: ['en_cours', 'en_pause', 'terminee'] })
 		.notNull()
@@ -145,6 +144,14 @@ export const parties = sqliteTable('parties', {
 	prochaineSession: text('prochaine_session'),
 	/** Heure de la prochaine session (HH:MM), facultative. */
 	heureSession: text('heure_session'),
+	/** Jaquette propre à la partie (lien d'image), sans lien avec la liste des jeux. */
+	jaquette: text('jaquette'),
+	/** Créateur de la partie : il gère sa page Admin, comme les admins. Vide pour les anciennes parties. */
+	creeParId: integer('cree_par_id').references(() => membres.id, { onDelete: 'set null' }),
+	/** La partie a-t-elle une feuille de score ? (Une feuille vide n'a encore aucune section.) */
+	aFeuille: integer('a_feuille', { mode: 'boolean' }).notNull().default(false),
+	/** Template d'où vient la feuille (pour info : la feuille en est une copie figée). */
+	templateSourceId: integer('template_source_id').references(() => templatesScore.id, { onDelete: 'set null' }),
 	creeeLe: integer('creee_le').notNull().default(maintenant)
 });
 
@@ -207,6 +214,118 @@ export const sessionsPartie = sqliteTable(
 		note: text('note')
 	},
 	(t) => [index('sessions_partie_partie').on(t.partieId)]
+);
+
+// --- Feuilles de score ---
+// Un barème (sections et critères) appartient soit à un template, soit à une partie.
+// Créer une partie depuis un template copie le barème : modifier le template ensuite
+// ne change pas la partie. Les points sont stockés en quarts de point (0,25 pt = 1).
+
+/** Template de barème réutilisable. */
+export const templatesScore = sqliteTable('templates_score', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	nom: text('nom').notNull(),
+	/** Nom du jeu, libre (pas de lien avec la liste des jeux). */
+	jeu: text('jeu').notNull(),
+	creeParId: integer('cree_par_id').references(() => membres.id, { onDelete: 'set null' }),
+	creeLe: integer('cree_le').notNull().default(maintenant),
+	modifieLe: integer('modifie_le').notNull().default(maintenant)
+});
+
+/** Section d'un barème : « solo » (chacun marque sur sa feuille) ou « unique » (titres, un seul détenteur). */
+export const sectionsScore = sqliteTable(
+	'sections_score',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		/** Rempli pour un template, vide pour la feuille d'une partie (et inversement). */
+		templateId: integer('template_id').references(() => templatesScore.id, { onDelete: 'cascade' }),
+		partieId: integer('partie_id').references(() => parties.id, { onDelete: 'cascade' }),
+		ordre: integer('ordre').notNull().default(0),
+		nom: text('nom').notNull(),
+		mode: text('mode', { enum: ['solo', 'unique'] }).notNull()
+	},
+	(t) => [index('sections_score_template').on(t.templateId), index('sections_score_partie').on(t.partieId)]
+);
+
+/** Critère d'une section. Dans une section « unique », chaque critère est un titre. */
+export const criteresScore = sqliteTable(
+	'criteres_score',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		sectionId: integer('section_id')
+			.notNull()
+			.references(() => sectionsScore.id, { onDelete: 'cascade' }),
+		ordre: integer('ordre').notNull().default(0),
+		libelle: text('libelle').notNull(),
+		/** Ignoré pour un titre (tenu ou non). */
+		type: text('type', { enum: ['compteur', 'oui_non'] })
+			.notNull()
+			.default('compteur'),
+		/** Points en quarts de point (ex. 0,5 pt = 2, −2 pts = −8). Négatif = malus. */
+		pointsQuarts: integer('points_quarts').notNull(),
+		/** Titres seulement : réclamé par le joueur, ou donné par l'admin (par défaut pour un malus). */
+		attribution: text('attribution', { enum: ['reclamation', 'admin'] })
+	},
+	(t) => [index('criteres_score_section').on(t.sectionId)]
+);
+
+/** Ce qu'un joueur a marqué sur sa feuille : nombre (compteur) ou 0/1 (oui/non). */
+export const valeursFeuille = sqliteTable(
+	'valeurs_feuille',
+	{
+		partieId: integer('partie_id')
+			.notNull()
+			.references(() => parties.id, { onDelete: 'cascade' }),
+		membreId: integer('membre_id')
+			.notNull()
+			.references(() => membres.id, { onDelete: 'cascade' }),
+		critereId: integer('critere_id')
+			.notNull()
+			.references(() => criteresScore.id, { onDelete: 'cascade' }),
+		valeur: integer('valeur').notNull().default(0),
+		majLe: integer('maj_le').notNull().default(maintenant)
+	},
+	(t) => [primaryKey({ columns: [t.critereId, t.membreId] }), index('valeurs_feuille_partie').on(t.partieId)]
+);
+
+/**
+ * Détenteur d'un titre. Pas de ligne = titre libre. La clé primaire (un critère
+ * appartient à une seule partie) garantit qu'un titre n'a jamais deux détenteurs.
+ */
+export const detenteursTitre = sqliteTable(
+	'detenteurs_titre',
+	{
+		critereId: integer('critere_id')
+			.primaryKey()
+			.references(() => criteresScore.id, { onDelete: 'cascade' }),
+		partieId: integer('partie_id')
+			.notNull()
+			.references(() => parties.id, { onDelete: 'cascade' }),
+		membreId: integer('membre_id')
+			.notNull()
+			.references(() => membres.id, { onDelete: 'cascade' }),
+		reclameLe: integer('reclame_le').notNull().default(maintenant),
+		par: text('par', { enum: ['joueur', 'admin'] }).notNull()
+	},
+	(t) => [index('detenteurs_titre_partie').on(t.partieId)]
+);
+
+/** Historique d'une partie : réclamations, titres rendus, actions de l'admin, changements de barème. */
+export const historiquePartie = sqliteTable(
+	'historique_partie',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		partieId: integer('partie_id')
+			.notNull()
+			.references(() => parties.id, { onDelete: 'cascade' }),
+		date: integer('date').notNull().default(maintenant),
+		auteurId: integer('auteur_id').references(() => membres.id, { onDelete: 'set null' }),
+		/** Type d'action (ex. « titre_reclame », « titre_donne », « statut », « bareme »). */
+		action: text('action').notNull(),
+		/** Détails en JSON (titre, joueur, ancien et nouveau statut…). */
+		donnees: text('donnees').notNull().default('{}')
+	},
+	(t) => [index('historique_partie_partie').on(t.partieId, t.date)]
 );
 
 /** Fiche Steam en cache, commune à tous. */
@@ -547,6 +666,9 @@ export type Titre = typeof titres.$inferSelect;
 export type Soiree = typeof soirees.$inferSelect;
 export type Projet = typeof projets.$inferSelect;
 export type Fichier = typeof fichiers.$inferSelect;
+export type TemplateScore = typeof templatesScore.$inferSelect;
+export type SectionScore = typeof sectionsScore.$inferSelect;
+export type CritereScore = typeof criteresScore.$inferSelect;
 
 // --- Automatisations ---
 
