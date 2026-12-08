@@ -8,6 +8,7 @@
 	import { artJeu, fondImage } from '#lib/design/art.ts';
 	import { PASTILLES_PARTIE } from '#lib/design/pastilles.ts';
 	import Dialog from '#lib/components/Dialog.svelte';
+	import OngletsParties from '#lib/components/scores/OngletsParties.svelte';
 	import { envoyer } from '#lib/actions.ts';
 	import { ORDRE_PARTIE, STATUTS_PARTIE as ST, type StatutPartie } from '#lib/libelles.ts';
 	import {
@@ -294,6 +295,7 @@
 				{/if}
 			</div>
 		</div>
+		<OngletsParties actif="parties" />
 		<div class="filtres">
 			<div class="nh-input recherche"><i class="icon-search" aria-hidden="true"></i><input bind:value={recherche} placeholder="Cherche une partie ou un jeu" aria-label="Chercher" /></div>
 			<div class="nh-input" style="width:200px">

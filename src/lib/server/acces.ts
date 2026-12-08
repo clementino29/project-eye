@@ -7,6 +7,8 @@ const LECTURE_SEULE = [
 	/^\/sante$/,
 	/^\/status$/,
 	/^\/jeux(\/(liste|parties|quoi-faire))?\/?$/,
+	// Templates de score : la liste seulement (l'éditeur est réservé aux membres).
+	/^\/jeux\/parties\/templates\/?$/,
 	// Watch list commune, son calendrier et ses fiches (Ma watchlist et Les potes restent fermés).
 	/^\/films(\/(calendrier|commune\/\d+))?\/?$/,
 	/^\/membres\/\d+\/photo$/
