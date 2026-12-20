@@ -1,6 +1,8 @@
 <script lang="ts">
 	import '../app.css';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { dev } from '$app/env';
 	import Header, { type Cle } from '#lib/components/Header.svelte';
 	import Toasts from '#lib/components/Toasts.svelte';
 
@@ -22,6 +24,12 @@
 		if (p.startsWith('/agenda')) return 'agenda';
 		if (p.startsWith('/compte')) return 'compte';
 		return null;
+	});
+
+	// Installation sur téléphone : service worker (écran hors ligne, fichiers du site en cache).
+	// Pas en développement, où il garderait d'anciens fichiers.
+	onMount(() => {
+		if (!dev && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 	});
 </script>
 

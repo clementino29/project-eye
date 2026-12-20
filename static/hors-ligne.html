@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#0d0b0a" />
+		<title>Hors ligne · Nohriancons</title>
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<style>
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				background: #0d0b0a;
+				color: #d6cdc5;
+				font: 16px/1.5 'Nunito Sans Variable', 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+				-webkit-font-smoothing: antialiased;
+			}
+			body {
+				display: grid;
+				place-items: center;
+				padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+				box-sizing: border-box;
+				background:
+					radial-gradient(60% 50% at 15% 0%, rgba(43, 91, 122, 0.45), transparent 70%),
+					radial-gradient(50% 40% at 90% 5%, rgba(244, 178, 122, 0.16), transparent 70%),
+					#0d0b0a;
+			}
+			main {
+				max-width: 420px;
+				text-align: center;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 16px;
+			}
+			img {
+				width: 72px;
+				height: 72px;
+				object-fit: contain;
+			}
+			.surtitre {
+				font-size: 12px;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: #93bcd6;
+			}
+			h1 {
+				margin: 0;
+				font-size: 32px;
+				line-height: 1.15;
+				font-weight: 800;
+				color: #f5f0f2;
+				letter-spacing: -0.01em;
+			}
+			p {
+				margin: 0;
+				color: #a1978e;
+			}
+			button {
+				margin-top: 8px;
+				height: 44px;
+				padding: 0 22px;
+				border: 0;
+				border-radius: 999px;
+				background: #f4b27a;
+				color: #3a2010;
+				font: inherit;
+				font-weight: 700;
+				cursor: pointer;
+			}
+			button:focus-visible {
+				outline: 2px solid #f5f0f2;
+				outline-offset: 3px;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<img src="/images/logo-nhr.png" alt="" />
+			<span class="surtitre">Nohriancons</span>
+			<h1>Pas de connexion</h1>
+			<p>Le hub a besoin d'internet pour afficher les jeux, les soirées et les clips. Il réessaie dès que le réseau revient.</p>
+			<button type="button" id="reessayer">Réessayer</button>
+		</main>
+		<script>
+			const recharger = () => location.reload();
+			document.getElementById('reessayer').addEventListener('click', recharger);
+			window.addEventListener('online', recharger);
+		</script>
+	</body>
+</html>
