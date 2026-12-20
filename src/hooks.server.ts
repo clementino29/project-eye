@@ -6,23 +6,28 @@ import { ouvertAuxVisiteurs } from '#lib/server/acces.ts';
 import { config } from '#lib/server/config.ts';
 import { membreParId } from '#lib/server/membres.ts';
 import { demarrerTaches } from '#lib/server/taches.ts';
+import { reprendreFile } from '#lib/server/clips-traitement.ts';
 
 /** Taille maximale d'une requête, sauf l'envoi de fichiers (qui a sa propre limite).
  *  Le formulaire d'un projet peut porter trois images de 10 Mo. */
 const CORPS_MAX = 40 * 1024 * 1024;
+/** Routes d'envoi en flux, qui ont leur propre limite de taille. */
+const ENVOIS = new Set(['/fichiers/envoi', '/clips/envoi']);
 
 // Tâches planifiées (synchro Steam de la nuit, annonces Discord de la veille).
 export const init: ServerInit = () => {
 	if (!building && config.taches.actives(dev)) demarrerTaches();
+	// Clips envoyés pendant un arrêt du hub, ou dont la compression a été coupée.
+	if (!building) reprendreFile();
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const chemin = event.url.pathname;
 
 	// BODY_SIZE_LIMIT est levé dans l'image Docker pour laisser passer les gros fichiers
-	// vers /fichiers/envoi : les autres requêtes gardent une limite raisonnable.
-	// Un corps envoyé « en morceaux » n'annonce pas sa taille : il est refusé, sauf pour l'envoi de fichiers.
-	if (chemin !== '/fichiers/envoi') {
+	// vers /fichiers/envoi et /clips/envoi : les autres requêtes gardent une limite raisonnable.
+	// Un corps envoyé « en morceaux » n'annonce pas sa taille : il est refusé, sauf pour ces envois.
+	if (!ENVOIS.has(chemin)) {
 		if (event.request.headers.has('transfer-encoding')) return new Response('Taille de la requête requise', { status: 411 });
 		if (Number(event.request.headers.get('content-length')) > CORPS_MAX) return new Response('Requête trop grosse', { status: 413 });
 	}

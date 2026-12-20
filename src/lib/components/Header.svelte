@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Barre de navigation du prototype : Accueil, Jeux (trois pages), Films & séries (deux pages),
-	// Fichiers, Panel, Status, Agenda (Vacances et Planning externe) et Compte.
+	// Fichiers, Clips, Panel, Status, Agenda (Vacances et Planning externe) et Compte.
 	// Bureau ≥ 820 px, tablette 560–819 px (menu « Plus »), mobile < 560 px (menu burger).
 	import Avatar from './Avatar.svelte';
 	import type { EtatGlobal } from '#lib/libelles.ts';
@@ -13,6 +13,7 @@
 		| 'films'
 		| 'watchlist'
 		| 'fichiers'
+		| 'clips'
 		| 'panel'
 		| 'status'
 		| 'vacances'
@@ -24,6 +25,8 @@
 		/** Watch list commune (page publique, livrée après Ma watchlist). */
 		filmsCommune: boolean;
 		fichiers: boolean;
+		/** Clips & captures (membres seulement). */
+		clips: boolean;
 		/** Page Vacances du menu Agenda (membres seulement). */
 		vacances: boolean;
 		planningUrl: string | null;
@@ -58,6 +61,7 @@
 	]);
 	const SECTIONS = $derived<Lien[]>([
 		...(rubriques.fichiers ? [{ cle: 'fichiers', libelle: 'Fichiers', icone: 'folder-down', href: '/fichiers' }] : []),
+		...(rubriques.clips ? [{ cle: 'clips', libelle: 'Clips', icone: 'film', href: '/clips' }] : []),
 		// Le Panel reste fermé aux visiteurs (mode lecture seule).
 		...(membre ? [{ cle: 'panel', libelle: 'Panel', icone: 'layout-dashboard', href: '/panel' }] : []),
 		{ cle: 'status', libelle: 'Status', icone: 'activity', href: '/status' }
