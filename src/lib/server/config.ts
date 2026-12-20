@@ -106,6 +106,11 @@ export const config = {
 		get webhook() {
 			const v = lire('DISCORD_WEBHOOK_URL');
 			return v && /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v) ? v : undefined;
+		},
+		/** Rôle mentionné dans les annonces de la veille (vide = aucune mention). */
+		get roleJoueurs() {
+			const v = lire('DISCORD_ROLE_JOUEURS');
+			return v && /^\d{17,20}$/.test(v) ? v : undefined;
 		}
 	},
 	/** Tâches planifiées (heure de Paris) : synchro Steam de la nuit et annonces de la veille. */

@@ -356,6 +356,28 @@ export const possessions = sqliteTable(
 	(t) => [primaryKey({ columns: [t.membreId, t.steamAppId] }), index('possessions_app').on(t.steamAppId)]
 );
 
+/**
+ * Relevé du temps de jeu Steam, fait à chaque synchro (la nuit). Steam ne donne que le
+ * total depuis toujours : on garde ce total, et seulement les jours où il a bougé.
+ * Le temps joué un jour donné = son total moins le relevé précédent du même jeu.
+ * Le premier relevé d'un membre sert de point de départ : il note tous ses jeux, même
+ * à 0 minute. Ensuite, un jeu sans relevé précédent est un jeu nouveau, parti de 0.
+ */
+export const relevesTempsJeu = sqliteTable(
+	'releves_temps_jeu',
+	{
+		membreId: integer('membre_id')
+			.notNull()
+			.references(() => membres.id, { onDelete: 'cascade' }),
+		steamAppId: integer('steam_app_id').notNull(),
+		/** Jour du relevé, AAAA-MM-JJ (heure de Paris). */
+		jour: text('jour').notNull(),
+		/** Total depuis toujours, en minutes (playtime_forever de Steam). */
+		minutesTotal: integer('minutes_total').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.membreId, t.steamAppId, t.jour] }), index('releves_temps_jeu_jour').on(t.jour)]
+);
+
 export const envies = sqliteTable(
 	'envies',
 	{

@@ -11,7 +11,8 @@ import { GET as chercherSteam } from '../../../routes/jeux/steam/+server.ts';
 import type { Membre } from '../db/schema.ts';
 
 const WEBHOOK = 'https://discord.com/api/webhooks/123456/abc-DEF_789';
-let envois: { url: string; corps: { username: string; embeds: { title: string; description?: string; url?: string }[]; allowed_mentions: unknown } }[] = [];
+const ROLE = '112233445566778899';
+let envois: { url: string; corps: { username: string; content?: string; embeds: { title: string; description?: string; url?: string }[]; allowed_mentions: unknown } }[] = [];
 let reponse = 204;
 let lea: Membre;
 let tom: Membre;
@@ -85,6 +86,34 @@ describe('annonces Discord', () => {
 		expect(await annoncerDemarrage({ id: 'abc', nom: 'Minecraft', par: 'Léa' }, t + 60_000)).toBe(0);
 		expect(await annoncerDemarrage({ id: 'abc', nom: 'Minecraft', par: 'Tom' }, t + 11 * 60_000)).toBe(1);
 		expect(envois[0].corps.embeds[0]).toMatchObject({ title: '▶️ Minecraft est démarré', description: 'Démarré par Léa depuis le hub, pour jouer à Minecraft.', url: 'https://hub.exemple.fr/panel' });
+	});
+
+	it('mentionne le rôle des joueurs seulement si on le demande, et une seule fois', async () => {
+		process.env.DISCORD_ROLE_JOUEURS = ROLE;
+		try {
+			await annoncer({ titre: 'Sans mention' });
+			expect(envois[0].corps.content).toBeUndefined();
+			expect(envois[0].corps.allowed_mentions).toEqual({ parse: [] });
+			envois = [];
+			await annoncer(Array.from({ length: 12 }, (_, i) => ({ titre: `A${i}` })), { mentionJoueurs: true });
+			expect(envois[0].corps.content).toBe(`<@&${ROLE}>`);
+			expect(envois[0].corps.allowed_mentions).toEqual({ parse: [], roles: [ROLE] });
+			expect(envois[1].corps.content).toBeUndefined();
+			expect(envois[1].corps.allowed_mentions).toEqual({ parse: [] });
+		} finally {
+			delete process.env.DISCORD_ROLE_JOUEURS;
+		}
+	});
+
+	it('ne mentionne rien si le rôle n’est pas réglé ou n’est pas un identifiant', async () => {
+		await annoncer({ titre: 'x' }, { mentionJoueurs: true });
+		process.env.DISCORD_ROLE_JOUEURS = '@everyone';
+		await annoncer({ titre: 'y' }, { mentionJoueurs: true });
+		delete process.env.DISCORD_ROLE_JOUEURS;
+		expect(envois.map((e) => [e.corps.content, e.corps.allowed_mentions])).toEqual([
+			[undefined, { parse: [] }],
+			[undefined, { parse: [] }]
+		]);
 	});
 
 	it('n’envoie rien sans webhook', async () => {
@@ -169,7 +198,19 @@ describe('tâches planifiées', () => {
 		const [annonces] = (await import('../taches.ts')).TACHES.filter((t) => t.nom === 'annonces-demain');
 		expect(await annonces.lancer('2026-12-04')).toBe('2 sur 2 annonces envoyées');
 		expect(envois[0].corps.embeds.map((e) => e.title)).toEqual(['🍿 Soirée film demain : Dune', '🎲 Session demain : Pangée 2']);
+		expect(envois[0].corps.content).toBeUndefined();
 		expect(await annonces.lancer('2026-12-10')).toBe('rien de prévu demain');
+	});
+
+	it('mentionne le rôle des joueurs dans les annonces de la veille', async () => {
+		process.env.DISCORD_ROLE_JOUEURS = ROLE;
+		try {
+			const [annonces] = (await import('../taches.ts')).TACHES.filter((t) => t.nom === 'annonces-demain');
+			await annonces.lancer('2026-12-04');
+			expect(envois[0].corps).toMatchObject({ content: `<@&${ROLE}>`, allowed_mentions: { parse: [], roles: [ROLE] } });
+		} finally {
+			delete process.env.DISCORD_ROLE_JOUEURS;
+		}
 	});
 });
 

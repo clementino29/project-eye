@@ -98,7 +98,7 @@ export const TACHES: Tache[] = [
 			const annonces = annoncesDuJour(lendemain(jour));
 			if (!annonces.length) return 'rien de prévu demain';
 			if (!config.discord.webhook) return `${pluriel(annonces.length, 'annonce')} sans webhook Discord`;
-			const n = await annoncer(annonces);
+			const n = await annoncer(annonces, { mentionJoueurs: true });
 			return `${n} sur ${pluriel(annonces.length, 'annonce')} envoyée${n > 1 ? 's' : ''}`;
 		}
 	}

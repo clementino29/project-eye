@@ -85,6 +85,13 @@
       "when": 1796761394728,
       "tag": "0011_parties_sans_jeu",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797787580206,
+      "tag": "0012_temps_de_jeu",
+      "breakpoints": true
     }
   ]
 }
