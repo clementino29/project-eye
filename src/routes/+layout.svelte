@@ -19,6 +19,7 @@
 		if (p.startsWith('/panel')) return 'panel';
 		if (p.startsWith('/status')) return 'status';
 		if (p.startsWith('/agenda/vacances')) return 'vacances';
+		if (p.startsWith('/agenda')) return 'agenda';
 		if (p.startsWith('/compte')) return 'compte';
 		return null;
 	});

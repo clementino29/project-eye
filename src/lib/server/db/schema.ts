@@ -461,6 +461,22 @@ export const jetonsClips = sqliteTable('jetons_clips', {
 	utiliseLe: integer('utilise_le')
 });
 
+/**
+ * Abonnement iCal à l'Agenda, un par membre. L'adresse est signée avec la clé du hub :
+ * changer de lien augmente la version, et l'ancienne adresse ne marche plus.
+ */
+export const abonnementsAgenda = sqliteTable('abonnements_agenda', {
+	membreId: integer('membre_id')
+		.primaryKey()
+		.references(() => membres.id, { onDelete: 'cascade' }),
+	version: integer('version').notNull().default(1),
+	/** Vide = abonnement coupé (on garde la version pour que les anciens liens restent morts). */
+	actif: integer('actif', { mode: 'boolean' }).notNull().default(true),
+	creeLe: integer('cree_le').notNull(),
+	/** Dernière lecture du flux par l'application d'agenda. */
+	luLe: integer('lu_le')
+});
+
 /** « Top » d'un membre sur un clip (un par membre). */
 export const topsClip = sqliteTable(
 	'tops_clip',

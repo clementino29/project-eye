@@ -17,7 +17,9 @@ const LECTURE_SEULE = [
 	/^\/films(\/(calendrier|commune\/\d+))?\/?$/,
 	/^\/membres\/\d+\/photo$/,
 	// Clip partagé par un lien signé de 7 jours (la route vérifie la signature et l'expiration).
-	/^\/partage\/c\/[\w.-]{1,80}(\/(media|vignette))?$/
+	/^\/partage\/c\/[\w.-]{1,80}(\/(media|vignette))?$/,
+	// Abonnement iCal à l'Agenda : l'application d'agenda n'a pas de session (la route vérifie la signature).
+	/^\/agenda\/ical\/[\w.-]{1,80}\.ics$/
 ];
 /** La connexion est la seule page où un visiteur peut aussi envoyer un formulaire. */
 const CONNEXION = /^\/connexion(\/|$)/;
