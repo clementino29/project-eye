@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Barre de navigation du prototype : Accueil, Jeux (trois pages), Films & séries (deux pages),
-	// Fichiers, Panel, Status, Planning (lien externe) et Compte.
+	// Fichiers, Panel, Status, Agenda (Vacances et Planning externe) et Compte.
 	// Bureau ≥ 820 px, tablette 560–819 px (menu « Plus »), mobile < 560 px (menu burger).
 	import Avatar from './Avatar.svelte';
 	import type { EtatGlobal } from '#lib/libelles.ts';
@@ -15,6 +15,7 @@
 		| 'fichiers'
 		| 'panel'
 		| 'status'
+		| 'vacances'
 		| 'compte'
 		| null;
 	export interface Rubriques {
@@ -23,6 +24,8 @@
 		/** Watch list commune (page publique, livrée après Ma watchlist). */
 		filmsCommune: boolean;
 		fichiers: boolean;
+		/** Page Vacances du menu Agenda (membres seulement). */
+		vacances: boolean;
 		planningUrl: string | null;
 	}
 	interface Lien {
@@ -57,9 +60,13 @@
 		...(rubriques.fichiers ? [{ cle: 'fichiers', libelle: 'Fichiers', icone: 'folder-down', href: '/fichiers' }] : []),
 		// Le Panel reste fermé aux visiteurs (mode lecture seule).
 		...(membre ? [{ cle: 'panel', libelle: 'Panel', icone: 'layout-dashboard', href: '/panel' }] : []),
-		{ cle: 'status', libelle: 'Status', icone: 'activity', href: '/status' },
+		{ cle: 'status', libelle: 'Status', icone: 'activity', href: '/status' }
+	]);
+	/** Menu Agenda : les vacances de la bande et le Planning externe (disponibilités jour par jour). */
+	const AGENDA = $derived<Lien[]>([
+		...(rubriques.vacances ? [{ cle: 'vacances', libelle: 'Vacances', icone: 'tree-palm', href: '/agenda/vacances' }] : []),
 		...(rubriques.planningUrl
-			? [{ cle: 'planning', libelle: 'Planning', icone: 'calendar-days', href: rubriques.planningUrl, externe: true }]
+			? [{ cle: 'planning', libelle: 'Planning externe', icone: 'calendar-days', href: rubriques.planningUrl, externe: true }]
 			: [])
 	]);
 	/** Pastille d'état sur le lien Status (lue dans Uptime Kuma). */
@@ -70,12 +77,13 @@
 	};
 	const pastille = $derived(etatStatus ? PASTILLES[etatStatus] : null);
 
-	let menu = $state<'jeux' | 'films' | 'plus' | 'compte' | 'burger' | null>(null);
+	let menu = $state<'jeux' | 'films' | 'agenda' | 'plus' | 'compte' | 'burger' | null>(null);
 	let racine: HTMLElement | undefined = $state();
 
 	const jeuxActif = $derived(JEUX.some((j) => j.cle === actif));
 	const filmsActif = $derived(FILMS.some((j) => j.cle === actif));
-	const plusActif = $derived(SECTIONS.some((s) => s.cle === actif));
+	const agendaActif = $derived(AGENDA.some((s) => s.cle === actif));
+	const plusActif = $derived(SECTIONS.some((s) => s.cle === actif) || agendaActif);
 	const prenom = $derived(membre?.nom.split(' ')[0] ?? '');
 
 	function basculer(nom: NonNullable<typeof menu>) {
@@ -131,6 +139,21 @@
 	</div>
 {/snippet}
 
+{#snippet lienMenu(l: Lien)}
+	<a
+		role="menuitem"
+		href={l.href}
+		class:actif={actif === l.cle}
+		aria-current={actif === l.cle ? 'page' : undefined}
+		target={l.externe ? '_blank' : undefined}
+		title={l.externe ? 'S’ouvre dans un nouvel onglet' : undefined}
+		rel={l.externe ? 'noopener noreferrer' : undefined}
+		onclick={fermer}
+	>
+		{@render contenu(l)}
+	</a>
+{/snippet}
+
 <header bind:this={racine} class="hdr">
 	<div class="barre">
 		<a href="/" class="marque" aria-label="Nohriancons – Accueil" onclick={fermer}>
@@ -182,6 +205,30 @@
 					{@render contenu(s)}
 				</a>
 			{/each}
+			{#if AGENDA.length}
+				<div class="pos seul-bureau">
+					<button
+						type="button"
+						class="lien"
+						class:actif={agendaActif}
+						class:ouvert={menu === 'agenda'}
+						aria-haspopup="menu"
+						aria-expanded={menu === 'agenda'}
+						aria-controls="hdr-agenda"
+						onclick={() => basculer('agenda')}
+					>
+						<i class="icon-calendar-range ico" aria-hidden="true"></i>Agenda<i
+							class="icon-chevron-{menu === 'agenda' ? 'up' : 'down'} chev"
+							aria-hidden="true"
+						></i>
+					</button>
+					{#if menu === 'agenda'}
+						<div id="hdr-agenda" role="menu" class="deroulant" style="right:0;width:220px">
+							{#each AGENDA as a (a.cle)}{@render lienMenu(a)}{/each}
+						</div>
+					{/if}
+				</div>
+			{/if}
 			<div class="pos seul-tablette">
 				<button
 					type="button"
@@ -210,6 +257,10 @@
 								{@render contenu(s)}
 							</a>
 						{/each}
+						{#if AGENDA.length}
+							<div class="trait" aria-hidden="true"></div>
+							{#each AGENDA as a (a.cle)}{@render lienMenu(a)}{/each}
+						{/if}
 					</div>
 				{/if}
 			</div>
@@ -296,6 +347,21 @@
 						onclick={fermer}>{@render contenu(s)}</a
 					>
 				{/each}
+				{#if AGENDA.length}
+					<div class="m-titre" class:actif={agendaActif}><i class="icon-calendar-range ico" aria-hidden="true"></i>Agenda</div>
+					<div role="group" aria-label="Agenda" class="m-groupe">
+						{#each AGENDA as a (a.cle)}
+							<a
+								href={a.href}
+								class:actif={actif === a.cle}
+								target={a.externe ? '_blank' : undefined}
+								title={a.externe ? 'S’ouvre dans un nouvel onglet' : undefined}
+								rel={a.externe ? 'noopener noreferrer' : undefined}
+								onclick={fermer}>{@render contenu(a)}</a
+							>
+						{/each}
+					</div>
+				{/if}
 			</nav>
 			{#if membre}
 				<div class="m-nav">

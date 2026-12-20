@@ -17,6 +17,7 @@
 		if (p.startsWith('/fichiers')) return 'fichiers';
 		if (p.startsWith('/panel')) return 'panel';
 		if (p.startsWith('/status')) return 'status';
+		if (p.startsWith('/agenda/vacances')) return 'vacances';
 		if (p.startsWith('/compte')) return 'compte';
 		return null;
 	});
