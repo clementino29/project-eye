@@ -1,0 +1,24 @@
+{
+	"name": "Nohriancons",
+	"short_name": "Nohriancons",
+	"description": "Le hub de la bande : jeux, parties, soirées, clips et agenda.",
+	"lang": "fr",
+	"id": "/",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "any",
+	"background_color": "#0d0b0a",
+	"theme_color": "#0d0b0a",
+	"icons": [
+		{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "/icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	],
+	"shortcuts": [
+		{ "name": "Agenda", "url": "/agenda", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] },
+		{ "name": "Parties", "url": "/jeux/parties", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] },
+		{ "name": "Clips", "url": "/clips", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] },
+		{ "name": "Panel", "url": "/panel", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] }
+	]
+}
