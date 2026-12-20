@@ -437,10 +437,29 @@ export const clips = sqliteTable(
 		discordLe: integer('discord_le'),
 		discordParId: integer('discord_par_id').references(() => membres.id, { onDelete: 'set null' }),
 		/** Les liens de partage créés avant cette date ne marchent plus. */
-		partagesCoupesLe: integer('partages_coupes_le')
+		partagesCoupesLe: integer('partages_coupes_le'),
+		/** Publier le clip lui-même dans le salon Discord quand il est prêt (envoi depuis le PC). */
+		publierDiscord: integer('publier_discord', { mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [index('clips_cree').on(t.creeLe), index('clips_etat').on(t.etat)]
 );
+
+/**
+ * Jeton personnel d'envoi de clips depuis le PC (ShareX, script) : un par membre.
+ * Seule son empreinte SHA-256 est gardée ; le jeton n'est montré qu'à sa création.
+ */
+export const jetonsClips = sqliteTable('jetons_clips', {
+	membreId: integer('membre_id')
+		.primaryKey()
+		.references(() => membres.id, { onDelete: 'cascade' }),
+	empreinte: text('empreinte').notNull().unique(),
+	/** Début du jeton (« nhc_AbCd »), pour le reconnaître sur la page Compte. */
+	debut: text('debut').notNull(),
+	/** Publier aussi le clip lui-même dans le salon Discord, et pas seulement l'annonce. */
+	discord: integer('discord', { mode: 'boolean' }).notNull().default(false),
+	creeLe: integer('cree_le').notNull(),
+	utiliseLe: integer('utilise_le')
+});
 
 /** « Top » d'un membre sur un clip (un par membre). */
 export const topsClip = sqliteTable(

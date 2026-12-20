@@ -12,7 +12,7 @@ Hub privé du groupe : jeux en cours, parties, choix du jeu, panel serveur et st
 | **Jeux › Parties** | Parties au tour par tour : avancement, gagnant, journal des sessions, prochaine session annoncée sur Discord. |
 | **Jeux › Quoi faire ?** | Jeux Steam en commun entre les présents, onglet « Presque », envies et roue pondérée. |
 | **Fichiers** | Jeux et projets avec leurs fichiers à installer (applis, mods, configs, liens), filtrés par plateforme, et leurs étapes d'installation. Réservé aux membres. |
-| **Clips** | Clips de jeux et captures d'écran de la bande, compressés à l'envoi (vidéo H.264, image WebP) pour tenir dans le quota. Visibles par tous les membres ; dépôt réservé au groupe `hub.clips` et aux admins. « Top », commentaires, lien de partage de 7 jours pour quelqu'un sans compte, envoi dans le salon Discord des clips. |
+| **Clips** | Clips de jeux et captures d'écran de la bande, compressés à l'envoi (vidéo H.264, image WebP) pour tenir dans le quota. Visibles par tous les membres ; dépôt réservé au groupe `hub.clips` et aux admins. « Top », commentaires, lien de partage de 7 jours pour quelqu'un sans compte, envoi dans le salon Discord des clips. Envoi direct depuis le PC avec un jeton personnel (page Compte) : config ShareX, script PowerShell qui surveille le dossier Vidéos, ou `curl`. |
 | **Panel** | Serveurs Sakura Panel (Pelican) : état, démarrer, arrêter, redémarrer, console, sauvegardes, arrêt automatique, charge de la machine, journal des actions. |
 | **Status** | État des services suivis par Uptime Kuma. |
 | **Agenda › Vacances** | Chacun coche ses semaines de congé sur les 12 mois à venir (case par case ou par période) ; ligne « Ensemble », trois meilleures semaines, jours fériés et ponts. Réservé aux membres. |
@@ -102,6 +102,8 @@ Un compte sorti des deux groupes ne peut plus se connecter ; ses sessions ouvert
 Pour « Fichiers & applis », crée aussi le groupe `hub.files` (ou celui de `AUTHENTIK_FILES_GROUP`) : ses membres peuvent créer des projets
 et déposer des fichiers. Le droit est lu à la connexion : après un ajout au groupe, il faut se déconnecter puis se reconnecter au hub.
 Pour « Clips & captures », c'est le groupe `hub.clips` (ou celui de `AUTHENTIK_CLIPS_GROUP`), lu de la même façon.
+
+Envoi depuis le PC : chaque déposant crée son jeton sur la page Compte. Il ne sert qu'à `POST /clips/envoi` (en-tête `Authorization: Bearer nhc_…`, le fichier en corps, `?nomFichier=…&jeu=…&discord=0|1`) ; le hub n'en garde que l'empreinte. Le jeton suit le droit de déposer, tel qu'il a été lu à la dernière connexion Authentik du membre.
 
 ### Sakura Panel (Pelican)
 

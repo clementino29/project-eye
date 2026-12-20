@@ -7,6 +7,7 @@
 	import { imageSteam } from '#lib/quoi-faire.ts';
 	import { toasts } from '#lib/toasts.svelte.ts';
 	import { ilYa } from '#lib/libelles.ts';
+	import { commandeCurl, configShareX, scriptPowerShell } from '#lib/envoi-pc.ts';
 
 	let { data } = $props();
 
@@ -78,7 +79,7 @@
 	}
 
 	// --- Retours des actions ---
-	type Retour = { action?: string; ok?: string; erreur?: string; etat?: string; total?: number; etaitPrivee?: boolean };
+	type Retour = { action?: string; ok?: string; erreur?: string; etat?: string; total?: number; etaitPrivee?: boolean; jeton?: string };
 	let erreurSteam = $state('');
 	let erreurCle = $state('');
 	let liaison = $state(false);
@@ -89,6 +90,11 @@
 	let cleVisible = $state(false);
 	let dialogueDelier = $state(false);
 	let dialogueCle = $state(false);
+	// Jeton d'envoi des clips : montré une seule fois, juste après sa création.
+	let jetonNeuf = $state<string | null>(null);
+	let dialogueJeton = $state<'regenerer' | 'supprimer' | null>(null);
+	let creationJeton = $state(false);
+	let formDiscord: HTMLFormElement | undefined = $state();
 
 	const avecRetour =
 		(enCours?: (v: boolean) => void): SubmitFunction =>
@@ -121,6 +127,13 @@
 					edition = false;
 					cleVisible = false;
 					toasts.montrer('success', d.ok ?? 'Clé enregistrée', 'Tes serveurs sont accessibles depuis le hub.');
+				} else if (d.action === 'creerJetonClips') {
+					dialogueJeton = null;
+					jetonNeuf = d.jeton ?? null;
+				} else if (d.action === 'supprimerJetonClips') {
+					dialogueJeton = null;
+					jetonNeuf = null;
+					toasts.montrer('info', d.ok ?? 'Jeton supprimé');
 				} else if (d.action === 'delierSteam' || d.action === 'supprimerCle' || d.action === 'retirerPhoto') {
 					dialogueDelier = false;
 					dialogueCle = false;
@@ -141,6 +154,24 @@
 	function clicDocument(e: PointerEvent) {
 		if (menuPhoto && zonePhoto && !zonePhoto.contains(e.target as Node)) menuPhoto = false;
 	}
+	function telecharger(nom: string, contenu: string, type: string) {
+		const url = URL.createObjectURL(new Blob([contenu], { type }));
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = nom;
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+	async function copierJeton() {
+		if (!jetonNeuf) return;
+		try {
+			await navigator.clipboard.writeText(jetonNeuf);
+			toasts.montrer('success', 'Jeton copié');
+		} catch {
+			toasts.montrer('danger', 'Copie impossible', 'Sélectionne le jeton à la main.');
+		}
+	}
+
 	/** Cache une image Steam qui ne charge pas : la jaquette dessinée prend le relais. */
 	const masquer = (e: Event) => ((e.currentTarget as HTMLImageElement).style.display = 'none');
 </script>
@@ -300,6 +331,95 @@
 		{/if}
 	</section>
 
+	{#if data.envoiPc}
+		{@const e = data.envoiPc}
+		<section aria-labelledby="pc-titre" class="bloc">
+			<div class="tete">
+				<div class="tuile"><i class="icon-monitor-up" aria-hidden="true"></i></div>
+				<div class="texte">
+					<h2 id="pc-titre">Envoi des clips depuis ton PC</h2>
+					<span>
+						{#if e.jeton}
+							Jeton créé {ilYa(e.jeton.creeLe)} · {e.jeton.utiliseLe ? `dernier envoi ${ilYa(e.jeton.utiliseLe)}` : 'pas encore utilisé'}
+						{:else}
+							Un jeton personnel laisse ShareX ou un petit script envoyer tes clips et captures sur le hub, sans ouvrir le site.
+						{/if}
+					</span>
+				</div>
+				{#if e.jeton}<span class="nh-badge nh-badge--success"><span class="nh-badge__dot"></span>Jeton actif</span>{/if}
+			</div>
+
+			{#if jetonNeuf}
+				<div class="jeton-neuf" role="status">
+					<div class="avert">
+						<i class="icon-triangle-alert" aria-hidden="true"></i>
+						<div>
+							<strong>Garde ce jeton pour toi.</strong>
+							<span>Il ne sera plus affiché, et quiconque l'a peut envoyer des clips en ton nom. Télécharge tout de suite ce dont tu as besoin.</span>
+						</div>
+					</div>
+					<div class="cle-enregistree">
+						<i class="icon-key-round" aria-hidden="true"></i>
+						<code class="jeton">{jetonNeuf}</code>
+						<button type="button" class="nh-btn nh-btn--secondary nh-btn--sm" onclick={copierJeton}><i class="icon-copy" aria-hidden="true"></i>Copier</button>
+					</div>
+					<div class="facons">
+						<div class="facon">
+							<div class="facon-tete">
+								<strong>ShareX</strong>
+								<button type="button" class="nh-btn nh-btn--outline nh-btn--sm" onclick={() => telecharger('nohriancons-clips.sxcu', configShareX(e.origine, jetonNeuf ?? ''), 'application/json')}><i class="icon-download" aria-hidden="true"></i>Config .sxcu</button>
+							</div>
+							<span>Double-clique sur le fichier et accepte : ShareX l'ajoute comme destination personnalisée. Choisis-la pour les images et les fichiers, et tes captures et enregistrements partent sur le hub.</span>
+						</div>
+						<div class="facon">
+							<div class="facon-tete">
+								<strong>Script Windows</strong>
+								<button type="button" class="nh-btn nh-btn--outline nh-btn--sm" onclick={() => telecharger('nohriancons-clips.ps1', scriptPowerShell(e.origine, jetonNeuf ?? ''), 'text/plain')}><i class="icon-download" aria-hidden="true"></i>Script .ps1</button>
+							</div>
+							<span>Il surveille ton dossier Vidéos, où GeForce, Radeon et la Xbox Game Bar rangent leurs clips par jeu, et envoie chaque nouveau fichier avec le nom du jeu. Clic droit › « Exécuter avec PowerShell ». Pour qu'il se lance avec Windows, ouvre PowerShell dans le dossier du fichier :</span>
+							<code class="commande">powershell -ExecutionPolicy Bypass -File .\nohriancons-clips.ps1 -Installer</code>
+						</div>
+						<div class="facon">
+							<div class="facon-tete"><strong>À la main</strong></div>
+							<span>Pour un envoi ponctuel, sous Windows, macOS ou Linux :</span>
+							<code class="commande">{commandeCurl(e.origine, jetonNeuf)}</code>
+						</div>
+					</div>
+					<div><button type="button" class="nh-btn nh-btn--ghost nh-btn--sm" onclick={() => (jetonNeuf = null)}><i class="icon-check" aria-hidden="true"></i>C'est noté, masquer le jeton</button></div>
+				</div>
+			{:else if e.jeton}
+				<div class="cle-enregistree">
+					<i class="icon-key-round" aria-hidden="true"></i>
+					<code>{e.jeton.debut}••••••••••••••••</code>
+					<div class="actions">
+						<button type="button" class="nh-btn nh-btn--outline nh-btn--sm" onclick={() => (dialogueJeton = 'regenerer')}><i class="icon-refresh-cw" aria-hidden="true"></i>Régénérer</button>
+						<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm" onclick={() => (dialogueJeton = 'supprimer')}><i class="icon-trash-2" aria-hidden="true"></i>Supprimer</button>
+					</div>
+				</div>
+				<span class="aide">Pour retélécharger la config ShareX ou le script, régénère le jeton : l'ancien arrêtera de marcher.</span>
+			{:else}
+				<form method="POST" action="?/creerJetonClips" use:enhance={avecRetour((v) => (creationJeton = v))}>
+					<button class="nh-btn nh-btn--primary" disabled={creationJeton}><i class="icon-{creationJeton ? 'loader' : 'key-round'}" aria-hidden="true"></i>Créer mon jeton</button>
+				</form>
+			{/if}
+
+			{#if e.jeton}
+				<form method="POST" action="?/discordJetonClips" bind:this={formDiscord} use:enhance={avecRetour()} class="reglage">
+					<label class="nh-switch">
+						<input type="checkbox" name="discord" value="1" checked={e.jeton.discord} disabled={!e.discord} onchange={() => formDiscord?.requestSubmit()} />
+						<span class="nh-switch__track"></span>
+						Publier aussi le clip lui-même dans le salon Discord
+					</label>
+					<span class="aide">
+						{e.discord
+							? 'Sinon, les clips envoyés depuis ton PC sont seulement annoncés, avec la vignette et le lien. Jusqu’à 10 Mo le fichier part tel quel, au-delà un lien de partage.'
+							: 'Le salon Discord des clips n’est pas encore réglé sur le hub.'}
+					</span>
+				</form>
+			{/if}
+		</section>
+	{/if}
+
 	{#if data.membres}
 		<section aria-labelledby="membres-titre" class="bloc">
 			<div class="tete">
@@ -365,6 +485,25 @@
 				<button type="button" class="nh-btn nh-btn--primary" onclick={enregistrerRecadrage}>Enregistrer</button>
 			</div>
 		</div>
+	</Dialog>
+{/if}
+
+{#if dialogueJeton}
+	<Dialog
+		titre={dialogueJeton === 'regenerer' ? 'Régénérer ton jeton ?' : 'Supprimer ton jeton ?'}
+		description={dialogueJeton === 'regenerer'
+			? 'L’ancien jeton arrêtera de marcher : il faudra remettre le nouveau dans ShareX ou dans le script.'
+			: 'ShareX et le script ne pourront plus envoyer de clips. Tu pourras en recréer un quand tu veux.'}
+		onfermer={() => (dialogueJeton = null)}
+	>
+		<form method="POST" action={dialogueJeton === 'regenerer' ? '?/creerJetonClips' : '?/supprimerJetonClips'} class="pied" use:enhance={avecRetour()}>
+			<button type="button" class="nh-btn nh-btn--ghost" onclick={() => (dialogueJeton = null)}>Annuler</button>
+			{#if dialogueJeton === 'regenerer'}
+				<button class="nh-btn nh-btn--primary"><i class="icon-refresh-cw" aria-hidden="true"></i>Régénérer</button>
+			{:else}
+				<button class="nh-btn nh-btn--danger"><i class="icon-trash-2" aria-hidden="true"></i>Supprimer</button>
+			{/if}
+		</form>
 	</Dialog>
 {/if}
 
@@ -693,6 +832,60 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.jeton-neuf {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	code.jeton {
+		white-space: normal;
+		overflow-wrap: anywhere;
+		user-select: all;
+	}
+	.facons {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		gap: 12px;
+	}
+	.facon {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		background: var(--surface-2);
+		border: 1px solid var(--border-subtle);
+		border-radius: 12px;
+		padding: 14px 16px;
+		min-width: 0;
+	}
+	.facon-tete {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		min-height: 32px;
+	}
+	.facon span {
+		font-size: 13px;
+		color: var(--fg-2);
+		text-wrap: pretty;
+	}
+	code.commande {
+		display: block;
+		flex: none;
+		font-size: 12px;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		background: var(--bg-sunken);
+		border-radius: 8px;
+		padding: 8px 10px;
+		color: var(--fg-2);
+		user-select: all;
+	}
+	.reglage {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
 	}
 	.table {
 		display: flex;

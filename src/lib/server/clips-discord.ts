@@ -89,3 +89,23 @@ export async function envoyerClipDiscord(c: Clip, par: { id: number; nom: string
 	db().update(schema.clips).set({ discordLe: Date.now(), discordParId: par.id }).where(eq(schema.clips.id, c.id)).run();
 	return mode;
 }
+
+/**
+ * Clip qui vient d'être prêt : envoyé tel quel dans le salon s'il le demande
+ * (envoi depuis le PC), sinon annoncé. Si l'envoi échoue, on se rabat sur l'annonce.
+ */
+export async function publierPret(c: Clip) {
+	if (!config.discord.webhookClips) return;
+	if (c.publierDiscord && c.auteurId) {
+		const auteur = db().select({ id: schema.membres.id, nom: schema.membres.nom }).from(schema.membres).where(eq(schema.membres.id, c.auteurId)).get();
+		if (auteur) {
+			try {
+				await envoyerClipDiscord(c, auteur);
+				return;
+			} catch (e) {
+				console.error('[clips] envoi Discord', c.id, e instanceof Error ? e.message : e);
+			}
+		}
+	}
+	await annoncerClip(c);
+}
