@@ -26,7 +26,7 @@
 
 <div class="relative min-h-screen bg-page text-fg-2">
 	<Header {actif} membre={data.moi} rubriques={data.rubriques} etatStatus={data.etatStatus} />
-	{#if !data.moi && page.url.pathname !== '/' && !page.url.pathname.startsWith('/connexion')}
+	{#if !data.moi && page.url.pathname !== '/' && !page.url.pathname.startsWith('/connexion') && !page.url.pathname.startsWith('/partage/')}
 		<div class="lecture-seule" role="note">
 			<i class="icon-eye" aria-hidden="true"></i>
 			<span>Tu consultes le hub en lecture seule.</span>

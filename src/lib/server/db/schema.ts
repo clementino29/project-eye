@@ -430,9 +430,46 @@ export const clips = sqliteTable(
 		largeur: integer('largeur'),
 		hauteur: integer('hauteur'),
 		creeLe: integer('cree_le').notNull(),
-		pretLe: integer('pret_le')
+		pretLe: integer('pret_le'),
+		/** Annoncer le clip dans le salon Discord des clips quand il est prêt. */
+		annoncer: integer('annoncer', { mode: 'boolean' }).notNull().default(true),
+		/** Dernier envoi du clip lui-même sur Discord (bouton « Envoyer sur Discord »). */
+		discordLe: integer('discord_le'),
+		discordParId: integer('discord_par_id').references(() => membres.id, { onDelete: 'set null' }),
+		/** Les liens de partage créés avant cette date ne marchent plus. */
+		partagesCoupesLe: integer('partages_coupes_le')
 	},
 	(t) => [index('clips_cree').on(t.creeLe), index('clips_etat').on(t.etat)]
+);
+
+/** « Top » d'un membre sur un clip (un par membre). */
+export const topsClip = sqliteTable(
+	'tops_clip',
+	{
+		clipId: integer('clip_id')
+			.notNull()
+			.references(() => clips.id, { onDelete: 'cascade' }),
+		membreId: integer('membre_id')
+			.notNull()
+			.references(() => membres.id, { onDelete: 'cascade' }),
+		creeLe: integer('cree_le').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.clipId, t.membreId] })]
+);
+
+/** Commentaires courts sous un clip. */
+export const commentairesClip = sqliteTable(
+	'commentaires_clip',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		clipId: integer('clip_id')
+			.notNull()
+			.references(() => clips.id, { onDelete: 'cascade' }),
+		auteurId: integer('auteur_id').references(() => membres.id, { onDelete: 'set null' }),
+		texte: text('texte').notNull(),
+		creeLe: integer('cree_le').notNull()
+	},
+	(t) => [index('commentaires_clip_clip').on(t.clipId, t.creeLe)]
 );
 
 export const envies = sqliteTable(

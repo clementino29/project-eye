@@ -12,7 +12,7 @@ Hub privé du groupe : jeux en cours, parties, choix du jeu, panel serveur et st
 | **Jeux › Parties** | Parties au tour par tour : avancement, gagnant, journal des sessions, prochaine session annoncée sur Discord. |
 | **Jeux › Quoi faire ?** | Jeux Steam en commun entre les présents, onglet « Presque », envies et roue pondérée. |
 | **Fichiers** | Jeux et projets avec leurs fichiers à installer (applis, mods, configs, liens), filtrés par plateforme, et leurs étapes d'installation. Réservé aux membres. |
-| **Clips** | Clips de jeux et captures d'écran de la bande, compressés à l'envoi (vidéo H.264, image WebP) pour tenir dans le quota. Visibles par tous les membres ; dépôt réservé au groupe `hub.clips` et aux admins. |
+| **Clips** | Clips de jeux et captures d'écran de la bande, compressés à l'envoi (vidéo H.264, image WebP) pour tenir dans le quota. Visibles par tous les membres ; dépôt réservé au groupe `hub.clips` et aux admins. « Top », commentaires, lien de partage de 7 jours pour quelqu'un sans compte, envoi dans le salon Discord des clips. |
 | **Panel** | Serveurs Sakura Panel (Pelican) : état, démarrer, arrêter, redémarrer, console, sauvegardes, arrêt automatique, charge de la machine, journal des actions. |
 | **Status** | État des services suivis par Uptime Kuma. |
 | **Agenda › Vacances** | Chacun coche ses semaines de congé sur les 12 mois à venir (case par case ou par période) ; ligne « Ensemble », trois meilleures semaines, jours fériés et ponts. Réservé aux membres. |
@@ -67,7 +67,7 @@ Tout passe par des variables d'environnement, décrites dans [`.env.example`](.e
 | Variable | Rôle |
 | --- | --- |
 | `ORIGIN` | Adresse publique du hub, par exemple `https://hub.exemple.fr`. Sert d'adresse de retour pour Authentik. |
-| `HUB_ENCRYPTION_KEY` | 32 octets en base64. Chiffre les clés Pelican. Si elle change, chacun devra recoller sa clé (et se reconnecter). |
+| `HUB_ENCRYPTION_KEY` | 32 octets en base64. Chiffre les clés Pelican et signe les liens de partage des clips. Si elle change, chacun devra recoller sa clé (et se reconnecter), et les liens de partage déjà donnés ne marchent plus. |
 | `BETTER_AUTH_SECRET` | Facultatif. Signe les cookies de connexion. Sans lui, il est dérivé de `HUB_ENCRYPTION_KEY`. |
 | `DATABASE_PATH` | Fichier SQLite (`/data/hub.db` dans Docker). |
 | `AUTHENTIK_ISSUER`, `AUTHENTIK_CLIENT_ID`, `AUTHENTIK_CLIENT_SECRET` | Fournisseur OpenID d'Authentik. |
@@ -82,6 +82,7 @@ Tout passe par des variables d'environnement, décrites dans [`.env.example`](.e
 | `PELICAN_URL` | Adresse de Sakura Panel. `PELICAN_API_KEYS_URL` et `PELICAN_SERVER_URL_TEMPLATE` sont facultatives. |
 | `KUMA_URL`, `KUMA_STATUS_SLUG` | Page de statut publique d'Uptime Kuma. |
 | `DISCORD_WEBHOOK_URL` | Facultatif. Webhook du salon Discord où le hub annonce un serveur démarré et ce qui est prévu le lendemain. |
+| `DISCORD_CLIPS_WEBHOOK_URL` | Facultatif. Webhook du salon dédié aux clips : annonce de chaque nouveau clip (si la case est cochée à l'envoi) et bouton « Envoyer sur Discord » (le fichier s'il fait 10 Mo au plus, sinon un lien de partage avec aperçu). |
 | `DISCORD_ROLE_JOUEURS` | Facultatif. Identifiant du rôle (ex. @Joueurs) mentionné dans les annonces de la veille, et seulement celles-là. |
 | `HEURE_SYNCHRO_STEAM`, `HEURE_ANNONCES` | Facultatives. Heures (de Paris) des tâches automatiques : 5 h et 18 h par défaut. `TACHES=0` les coupe. |
 | `PLANNING_URL` | Lien « Planning externe » du menu Agenda (par défaut https://calendar.la-sikaverne.fr/, « aucun » le masque). |

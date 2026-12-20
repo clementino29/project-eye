@@ -13,11 +13,17 @@
 
 	let filtre = $state<'tout' | 'video' | 'image'>('tout');
 	let jeu = $state('');
+	let auteur = $state('');
+	let tri = $state<'recent' | 'top'>('recent');
 	let ajout = $state(false);
 
 	const prenom = (nom: string) => nom.split(' ')[0];
 	const compte = (t: 'video' | 'image') => data.clips.filter((c) => c.type === t).length;
-	const visibles = $derived(data.clips.filter((c) => (filtre === 'tout' || c.type === filtre) && (!jeu || c.jeu === jeu)));
+	const visibles = $derived.by(() => {
+		const l = data.clips.filter((c) => (filtre === 'tout' || c.type === filtre) && (!jeu || c.jeu === jeu) && (!auteur || String(c.auteur?.id) === auteur));
+		// Les plus tops d'abord, puis les plus récents (la liste arrive déjà du plus récent au plus ancien).
+		return tri === 'top' ? [...l].sort((a, b) => b.tops - a.tops) : l;
+	});
 	const enPreparation = $derived(data.clips.some((c) => c.etat === 'attente' || c.etat === 'traitement'));
 	const part = $derived(data.place ? Math.min(1, data.place.utilise / data.place.total) : 0);
 
@@ -62,6 +68,24 @@
 					<i class="icon-chevron-down" aria-hidden="true"></i>
 				</div>
 			{/if}
+			{#if data.auteurs.length > 1}
+				<div class="nh-input filtre">
+					<i class="icon-user-round" aria-hidden="true"></i>
+					<select bind:value={auteur} aria-label="Filtrer par membre">
+						<option value="">Tout le monde</option>
+						{#each data.auteurs as a (a.id)}<option value={String(a.id)}>{prenom(a.nom)}</option>{/each}
+					</select>
+					<i class="icon-chevron-down" aria-hidden="true"></i>
+				</div>
+			{/if}
+			<div class="nh-input filtre">
+				<i class="icon-arrow-down-wide-narrow" aria-hidden="true"></i>
+				<select bind:value={tri} aria-label="Trier">
+					<option value="recent">Les plus récents</option>
+					<option value="top">Les plus tops</option>
+				</select>
+				<i class="icon-chevron-down" aria-hidden="true"></i>
+			</div>
 			{#if data.place}
 				<div class="place" title="Place prise par les clips sur le hub">
 					<i class="icon-hard-drive" aria-hidden="true"></i>
@@ -102,6 +126,12 @@
 									{#if c.auteur}<Avatar nom={c.auteur.nom} src={c.auteur.photo} taille={20} /><span>{prenom(c.auteur.nom)}</span><span aria-hidden="true">·</span>{/if}
 									{#if c.jeu}<span class="jeu-nom">{c.jeu}</span><span aria-hidden="true">·</span>{/if}
 									<span>{ilYa(c.creeLe)}</span>
+									{#if c.tops || c.commentaires}
+										<span class="reactions">
+											{#if c.tops}<span class:mien={c.monTop} title="{c.tops} top{c.tops > 1 ? 's' : ''}"><i class="icon-flame" aria-hidden="true"></i>{c.tops}<span class="sr-only"> top{c.tops > 1 ? 's' : ''}</span></span>{/if}
+											{#if c.commentaires}<span title="{c.commentaires} commentaire{c.commentaires > 1 ? 's' : ''}"><i class="icon-message-circle" aria-hidden="true"></i>{c.commentaires}<span class="sr-only"> commentaire{c.commentaires > 1 ? 's' : ''}</span></span>{/if}
+										</span>
+									{/if}
 								</span>
 							</div>
 						</a>
@@ -123,7 +153,7 @@
 </main>
 
 {#if ajout && data.place}
-	<AjouterClip jeux={data.jeux} tailleMax={data.place.tailleMax} libre={data.place.libre} onfermer={() => (ajout = false)} />
+	<AjouterClip jeux={data.jeux} tailleMax={data.place.tailleMax} libre={data.place.libre} annonceDiscord={data.annonceDiscord} onfermer={() => (ajout = false)} />
 {/if}
 
 <style>
@@ -163,6 +193,24 @@
 	.jeu {
 		width: 220px;
 		max-width: 100%;
+	}
+	.filtre {
+		width: 200px;
+		max-width: 100%;
+	}
+	.reactions {
+		margin-left: auto;
+		display: inline-flex;
+		gap: 10px;
+	}
+	.reactions > span {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-variant-numeric: tabular-nums;
+	}
+	.reactions .mien {
+		color: var(--fg-accent);
 	}
 	.place {
 		margin-left: auto;
@@ -318,7 +366,8 @@
 		.place {
 			margin-left: 0;
 		}
-		.jeu {
+		.jeu,
+		.filtre {
 			width: 100%;
 		}
 	}

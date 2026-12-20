@@ -15,7 +15,9 @@ const LECTURE_SEULE = [
 	/^\/jeux\/parties\/jaquettes\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/,
 	// Watch list commune, son calendrier et ses fiches (Ma watchlist et Les potes restent fermés).
 	/^\/films(\/(calendrier|commune\/\d+))?\/?$/,
-	/^\/membres\/\d+\/photo$/
+	/^\/membres\/\d+\/photo$/,
+	// Clip partagé par un lien signé de 7 jours (la route vérifie la signature et l'expiration).
+	/^\/partage\/c\/[\w.-]{1,80}(\/(media|vignette))?$/
 ];
 /** La connexion est la seule page où un visiteur peut aussi envoyer un formulaire. */
 const CONNEXION = /^\/connexion(\/|$)/;

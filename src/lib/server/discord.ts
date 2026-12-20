@@ -9,8 +9,10 @@ let envoyeur: Fetch = (...a) => fetch(...a);
 export function remplacerEnvoiDiscord(f: Fetch) {
 	envoyeur = f;
 }
+/** Appel réseau vers Discord (remplaçable dans les tests). */
+export const envoiDiscord: Fetch = (...a) => envoyeur(...a);
 
-export const COULEURS = { demarre: 0x3fb37f, arret: 0x8a8f98, partie: 0xf0a868, soiree: 0x6c8ebf } as const;
+export const COULEURS = { demarre: 0x3fb37f, arret: 0x8a8f98, partie: 0xf0a868, soiree: 0x6c8ebf, clip: 0xf4b183 } as const;
 
 export interface Annonce {
 	titre: string;
@@ -18,6 +20,8 @@ export interface Annonce {
 	/** Adresse dans le hub (« /panel ») ou complète. */
 	lien?: string;
 	couleur?: number;
+	/** Image affichée en grand (adresse publique). */
+	image?: string;
 	champs?: { nom: string; valeur: string; enLigne?: boolean }[];
 }
 
@@ -32,19 +36,21 @@ function versEmbed(a: Annonce) {
 		...(a.texte ? { description: a.texte.slice(0, 4000) } : {}),
 		...(a.lien ? { url: lienComplet(a.lien) } : {}),
 		color: a.couleur ?? COULEURS.partie,
+		...(a.image ? { image: { url: a.image } } : {}),
 		...(a.champs?.length ? { fields: a.champs.slice(0, 25).map((c) => ({ name: c.nom.slice(0, 256), value: c.valeur.slice(0, 1024) || '—', inline: !!c.enLigne })) } : {})
 	};
 }
 
 /**
  * Envoie une ou plusieurs annonces (10 au plus par message, la limite de Discord).
+ * `webhook` : un autre salon que celui des annonces (ex. le salon des clips).
  * Renvoie le nombre d'annonces envoyées : 0 si le webhook n'est pas réglé ou si Discord refuse.
  * `mentionJoueurs` : mentionne le rôle DISCORD_ROLE_JOUEURS (s'il est réglé), une seule fois,
  * dans le premier message. Seules les annonces de la veille s'en servent.
  */
-export async function annoncer(annonces: Annonce | Annonce[], options: { mentionJoueurs?: boolean } = {}): Promise<number> {
+export async function annoncer(annonces: Annonce | Annonce[], options: { mentionJoueurs?: boolean; webhook?: string } = {}): Promise<number> {
 	const liste = [annonces].flat();
-	const webhook = config.discord.webhook;
+	const webhook = 'webhook' in options ? options.webhook : config.discord.webhook;
 	if (!webhook || !liste.length) return 0;
 	const role = options.mentionJoueurs ? config.discord.roleJoueurs : undefined;
 	let envoyees = 0;

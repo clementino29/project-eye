@@ -11,6 +11,7 @@
 		jeux,
 		tailleMax,
 		libre,
+		annonceDiscord = false,
 		onfermer
 	}: {
 		/** Jeux déjà utilisés, proposés à la saisie. */
@@ -18,12 +19,15 @@
 		tailleMax: number;
 		/** Place encore libre sur le hub. */
 		libre: number;
+		/** Le salon Discord des clips est réglé : on propose d'y annoncer les envois. */
+		annonceDiscord?: boolean;
 		onfermer: () => void;
 	} = $props();
 
 	let choisis = $state<File[]>([]);
 	let titre = $state('');
 	let jeu = $state('');
+	let annoncer = $state(true);
 	let survol = $state(false);
 	let envoi = $state(false);
 	let enCours = $state(0);
@@ -51,7 +55,7 @@
 
 	/** Envoi d'un fichier en flux (XMLHttpRequest, pour la progression). */
 	function televerser(f: File, titreFichier: string) {
-		const q = new URLSearchParams({ titre: titreFichier, jeu: jeu.trim(), nomFichier: f.name });
+		const q = new URLSearchParams({ titre: titreFichier, jeu: jeu.trim(), nomFichier: f.name, annoncer: annoncer && annonceDiscord ? '1' : '0' });
 		return new Promise<{ ok?: string; message?: string } | null>((fini) => {
 			const x = new XMLHttpRequest();
 			requete = x;
@@ -164,6 +168,13 @@
 			</div>
 		</div>
 		{#if choisis.length > 1}<p class="aide">Chaque fichier prend son nom comme titre ; tu pourras le changer ensuite.</p>{/if}
+		{#if annonceDiscord}
+			<label class="nh-switch">
+				<input type="checkbox" bind:checked={annoncer} />
+				<span class="nh-switch__track"></span>
+				Annoncer dans le salon Discord des clips
+			</label>
+		{/if}
 
 		{#if progression !== null}
 			<div class="envoi" aria-live="polite">
