@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { desc, eq, sql } from 'drizzle-orm';
 import { config } from '#lib/server/config.ts';
 import { chiffrer, dechiffrer } from '#lib/server/crypto.ts';
@@ -7,6 +7,8 @@ import { exigerAdmin, exigerMembre } from '#lib/server/garde.ts';
 import { annoncer } from '#lib/server/discord.ts';
 import { derniersPassages } from '#lib/server/taches.ts';
 import { urlPhoto } from '#lib/server/membres.ts';
+import { peutDeposerClips } from '#lib/server/clips.ts';
+import { creerJetonClips, lireJetonClips, reglerDiscordJeton, supprimerJetonClips } from '#lib/server/jetons-clips.ts';
 import { ClientPelican, ErreurPelican, masquerCle } from '#lib/server/pelican.ts';
 import { ClientSteam, ErreurSteam, completerFiches, lireEntreeSteam, synchroniserMembre } from '#lib/server/steam.ts';
 
@@ -72,6 +74,10 @@ export const load = ({ locals }) => {
 			urlCles: config.pelican.urlClesApi ?? null
 		},
 		membres,
+		// Envoi des clips depuis le PC : réservé à ceux qui peuvent déposer des clips.
+		envoiPc: peutDeposerClips(m)
+			? { jeton: lireJetonClips(m.id), origine: config.origine, discord: !!config.discord.webhookClips }
+			: null,
 		// Automatisations (admins) : dernier passage des tâches planifiées et état du webhook Discord.
 		automatisations:
 			m.role === 'admin'
@@ -87,7 +93,32 @@ export const load = ({ locals }) => {
 
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
+function exigerDeposant(locals: App.Locals) {
+	const m = exigerMembre(locals);
+	if (!peutDeposerClips(m)) error(403, 'Réservé aux admins et au groupe des clips');
+	return m;
+}
+
 export const actions = {
+	/** Crée ou régénère le jeton d'envoi de clips : il n'est renvoyé qu'ici, en clair. */
+	creerJetonClips: ({ locals }) => {
+		const m = exigerDeposant(locals);
+		return { action: 'creerJetonClips', jeton: creerJetonClips(m.id) };
+	},
+
+	supprimerJetonClips: ({ locals }) => {
+		const m = exigerDeposant(locals);
+		supprimerJetonClips(m.id);
+		return { action: 'supprimerJetonClips', ok: 'Jeton supprimé : les envois depuis ton PC sont coupés' };
+	},
+
+	discordJetonClips: async ({ request, locals }) => {
+		const m = exigerDeposant(locals);
+		const discord = (await request.formData()).get('discord') === '1';
+		if (!reglerDiscordJeton(m.id, discord)) return fail(400, { action: 'discordJetonClips', erreur: 'Crée d’abord un jeton.' });
+		return { action: 'discordJetonClips', ok: discord ? 'Tes clips partiront aussi dans le salon Discord' : 'Tes clips seront seulement annoncés sur Discord' };
+	},
+
 	/** Envoie un message de test sur Discord, pour vérifier le webhook. */
 	testerDiscord: async ({ locals }) => {
 		exigerAdmin(locals);

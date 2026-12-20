@@ -1,4 +1,5 @@
-// Envoi d'un clip ou d'une capture : POST /clips/envoi?titre=…&jeu=…&nomFichier=…&annoncer=0|1
+// Envoi d'un clip ou d'une capture : POST /clips/envoi?titre=…&jeu=…&nomFichier=…&annoncer=0|1&discord=0|1
+// Depuis le site (session) ou depuis le PC (en-tête « Authorization: Bearer nhc_… », voir hooks.server.ts).
 // Le corps de la requête est le fichier lui-même, écrit sur le disque au fil de l'eau.
 // Le format est lu dans ses premiers octets ; la compression se fait ensuite, en tâche de fond.
 import fs from 'node:fs';
@@ -58,10 +59,12 @@ export const POST = async ({ request, url, locals }) => {
 			tailleOriginale: stocke.taille,
 			creeLe: Date.now(),
 			// Annonce dans le salon Discord des clips quand il est prêt (case cochée par défaut).
-			annoncer: q.get('annoncer') !== '0'
+			annoncer: q.get('annoncer') !== '0',
+			// Le clip lui-même dans le salon : réglage du jeton, sauf si l'envoi dit autre chose.
+			publierDiscord: q.has('discord') ? q.get('discord') === '1' : (locals.jetonClips?.discord ?? false)
 		})
 		.returning()
 		.get();
 	void lancerFile();
-	return json({ id: clip.id, ok: format.type === 'video' ? `${clip.titre} est envoyé : la compression commence.` : `${clip.titre} est envoyée.` });
+	return json({ id: clip.id, url: `${config.origine}/clips/${clip.id}`, ok: format.type === 'video' ? `${clip.titre} est envoyé : la compression commence.` : `${clip.titre} est envoyée.` });
 };

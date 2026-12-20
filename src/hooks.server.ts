@@ -5,6 +5,7 @@ import { auth, COOKIE_DEV, FOURNISSEUR } from '#lib/server/auth.ts';
 import { ouvertAuxVisiteurs } from '#lib/server/acces.ts';
 import { config } from '#lib/server/config.ts';
 import { membreParId } from '#lib/server/membres.ts';
+import { membreParJetonClips } from '#lib/server/jetons-clips.ts';
 import { demarrerTaches } from '#lib/server/taches.ts';
 import { reprendreFile } from '#lib/server/clips-traitement.ts';
 
@@ -41,8 +42,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (chemin.startsWith('/api/auth/')) return auth().handler(event.request);
 
-	const session = await auth().api.getSession({ headers: event.request.headers });
-	event.locals.membre = (session && membreParId(Number(session.user.id))) || null;
+	// Envoi d'un clip depuis le PC (ShareX, script) : jeton personnel au lieu de la session.
+	// Il ne vaut que pour cette route.
+	const entete = event.request.headers.get('authorization');
+	if (chemin === '/clips/envoi' && entete) {
+		const j = membreParJetonClips(entete);
+		if (!j) return Response.json({ message: 'Jeton d’envoi invalide : crée-en un nouveau sur la page Compte du hub.' }, { status: 401 });
+		event.locals.membre = j.membre;
+		event.locals.jetonClips = { discord: j.discord };
+	} else {
+		const session = await auth().api.getSession({ headers: event.request.headers });
+		event.locals.membre = (session && membreParId(Number(session.user.id))) || null;
+	}
 	if (!event.locals.membre && dev && config.connexionDev) {
 		const id = Number(event.cookies.get(COOKIE_DEV));
 		if (id) event.locals.membre = membreParId(id) ?? null;
