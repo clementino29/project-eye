@@ -329,7 +329,7 @@
 		background: var(--glass-bg);
 		backdrop-filter: var(--blur-glass);
 		-webkit-backdrop-filter: var(--blur-glass);
-		border-bottom: 1px solid var(--border-subtle);
+		border-bottom: 1px solid var(--border-line);
 	}
 	.marque {
 		display: flex;
@@ -394,7 +394,7 @@
 		transition: background 120ms var(--ease-out);
 	}
 	.rond:hover {
-		background: var(--surface-2);
+		background: var(--bg-hover);
 		text-decoration: none;
 	}
 	.rond.actif {
@@ -420,12 +420,12 @@
 		padding: 9px 12px 9px 14px;
 	}
 	.lien:hover {
-		background: var(--surface-2);
+		background: var(--bg-hover);
 		color: var(--fg-1);
 		text-decoration: none;
 	}
 	.lien.ouvert {
-		background: var(--surface-2);
+		background: var(--bg-hover);
 		color: var(--fg-1);
 	}
 	.lien.actif {
@@ -518,7 +518,7 @@
 	.separateur {
 		width: 1px;
 		height: 24px;
-		background: var(--border-default);
+		background: var(--border-line);
 		margin: 0 12px;
 	}
 	.compte {
@@ -554,7 +554,7 @@
 		font-size: 22px;
 	}
 	.burger:hover {
-		background: var(--surface-2);
+		background: var(--bg-hover);
 	}
 	.seul-tablette {
 		display: none;
@@ -567,7 +567,7 @@
 		max-height: calc(100vh - 56px);
 		overflow: auto;
 		background: var(--bg-page);
-		border-bottom: 1px solid var(--border-subtle);
+		border-bottom: 1px solid var(--border-line);
 		box-shadow: var(--shadow-3);
 	}
 	.m-qui {
@@ -575,7 +575,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		border-bottom: 1px solid var(--border-subtle);
+		border-bottom: 1px solid var(--border-line);
 	}
 	.m-qui div {
 		display: flex;
@@ -587,7 +587,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		border-bottom: 1px solid var(--border-subtle);
+		border-bottom: 1px solid var(--border-line);
 	}
 	.m-nav a,
 	.m-nav button {
@@ -607,7 +607,7 @@
 		cursor: pointer;
 	}
 	.m-nav a:hover {
-		background: var(--surface-1);
+		background: var(--bg-hover);
 		text-decoration: none;
 	}
 	.m-nav a.actif {
@@ -633,7 +633,7 @@
 	.m-groupe {
 		margin-left: 22px;
 		padding-left: 8px;
-		border-left: 1px solid var(--border-subtle);
+		border-left: 1px solid var(--border-line);
 		display: flex;
 		flex-direction: column;
 		gap: 2px;

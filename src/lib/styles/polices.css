@@ -6,4 +6,19 @@
 @font-face{font-family:"Avenir Next";src:url("/fonts/AvenirNextLTPro-It.otf") format("opentype");font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:"Avenir Next";src:url("/fonts/AvenirNext-Medium.otf") format("opentype");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:"Avenir Next";src:url("/fonts/AvenirNextLTPro-Demi.otf") format("opentype");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Avenir Next";src:url("/fonts/AvenirNextLTPro-DemiIt.otf") format("opentype");font-weight:600;font-style:italic;font-display:swap}
 @font-face{font-family:"Avenir Next";src:url("/fonts/AvenirNextLTPro-Bold.otf") format("opentype"),url("/fonts/AvenirNext-Bold.otf") format("opentype");font-weight:700;font-style:normal;font-display:swap}
+
+/* Avenir Next Condensed (titres serrés, affiches) ; sans les fichiers, Arial Narrow puis Avenir Next. */
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-UltLtCn.otf") format("opentype");font-weight:200;font-style:normal;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-UltLtCnIt.otf") format("opentype");font-weight:200;font-style:italic;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-Cn.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-CnIt.otf") format("opentype");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-MediumCn.otf") format("opentype");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-MediumCnIt.otf") format("opentype");font-weight:500;font-style:italic;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-DemiCn.otf") format("opentype");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-DemiCnIt.otf") format("opentype");font-weight:600;font-style:italic;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-BoldCn.otf") format("opentype");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-BoldCnIt.otf") format("opentype");font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-HeavyCn.otf") format("opentype");font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:"Avenir Next Condensed";src:url("/fonts/AvenirNextLTPro-HeavyCnIt.otf") format("opentype");font-weight:800;font-style:italic;font-display:swap}

@@ -123,7 +123,7 @@
 		object-fit: cover;
 	}
 	.voile {
-		background: linear-gradient(to bottom, rgba(11, 21, 28, 0.55), rgba(11, 21, 28, 0) 35%);
+		background: linear-gradient(to bottom, color-mix(in srgb, var(--bg-page) 55%, transparent), transparent 35%);
 	}
 	.projet {
 		position: relative;

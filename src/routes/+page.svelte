@@ -141,7 +141,7 @@
 		align-items: center;
 		gap: 20px;
 		padding-top: 20px;
-		border-top: 1px solid var(--border-subtle);
+		border-top: 1px solid var(--border-line);
 		font-size: 14px;
 		color: var(--fg-3);
 	}
