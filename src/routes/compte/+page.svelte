@@ -748,7 +748,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: 999px;
-		box-shadow: 0 0 0 999px rgba(4, 9, 13, 0.6);
+		box-shadow: 0 0 0 999px rgba(6, 5, 4, 0.6);
 		border: 2px solid var(--fg-1);
 		pointer-events: none;
 	}

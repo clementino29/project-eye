@@ -1,6 +1,12 @@
-/* Design system « nohriancons » (repris du prototype de design). Ne pas modifier à la main sans mettre à jour le prototype. */
+/* Design system « Nohriancons » (repris de l'artefact Nohriancons Design System, version du 20/12/2026). Ne pas modifier à la main sans mettre à jour le design system. */
 :root{
-  /* Night — dark petrol-tinted neutrals (backgrounds) */
+  /* Coal — warm charcoal around the content (page, top bar, input wells) */
+  --coal-950:#090807;
+  --coal-900:#0d0b0a;
+  --coal-850:#14110f;
+  --coal-800:#1c1815;
+
+  /* Night — dark petrol-tinted neutrals (content: cards, dialogs, toasts) */
   --night-950:#070e13;
   --night-900:#0b151c;
   --night-850:#0f1c25;
@@ -30,9 +36,9 @@
 
   /* Ink — text on dark */
   --ink-100:#f5f0f2;
-  --ink-200:#c9d3da;
-  --ink-300:#8fa1ad;
-  --ink-400:#788b97;
+  --ink-200:#d6cdc5;
+  --ink-300:#a1978e;
+  --ink-400:#90877e;
 
   /* Semantic */
   --green-300:#8fdcb8;
@@ -45,17 +51,18 @@
   --blue-900:#132c3d;
 
   /* Semantic aliases — surfaces */
-  --bg-page:var(--night-900);
-  --bg-sunken:var(--night-950);
+  --bg-page:var(--coal-900);
+  --bg-sunken:var(--coal-950);
   --surface-1:var(--night-850);
   --surface-2:var(--night-800);
   --surface-3:var(--night-750);
   --surface-hover:var(--night-700);
+  --bg-hover:var(--coal-800);
   --surface-brand:var(--petrol-500);
   --surface-brand-soft:var(--petrol-800);
   --surface-accent:var(--apricot-300);
   --surface-accent-soft:rgba(244,178,122,.12);
-  --overlay:rgba(4,9,13,.72);
+  --overlay:rgba(6,5,4,.72);
 
   /* Semantic aliases — text */
   --fg-1:var(--ink-100);
@@ -74,7 +81,8 @@
   /* Semantic aliases — borders */
   --border-subtle:rgba(147,188,214,.10);
   --border-default:rgba(147,188,214,.18);
-  --border-strong:rgba(147,188,214,.5);
+  --border-strong:rgba(244,220,200,.45);
+  --border-line:rgba(244,220,200,.08);
   --border-accent:var(--apricot-300);
   --focus-ring:rgba(244,178,122,.6);
 
@@ -87,7 +95,7 @@
 
 :root{
   --font-sans:"Avenir Next","Avenir","Nunito Sans Variable","Nunito Sans","Segoe UI",system-ui,sans-serif;
-  --font-display:var(--font-sans);
+  --font-display:"Avenir Next","Avenir","Nunito Sans Variable","Nunito Sans","Segoe UI",system-ui,sans-serif;
   --font-condensed:"Avenir Next Condensed","Avenir Next Condensed Fallback","Arial Narrow",var(--font-sans);
   --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 
@@ -169,7 +177,7 @@
   --ring-focus:0 0 0 3px var(--focus-ring);
 
   --blur-glass:blur(14px) saturate(140%); /* @kind other */
-  --glass-bg:rgba(15,28,37,.72);
+  --glass-bg:rgba(20,17,15,.88);
 
   --ease-out:cubic-bezier(.22,1,.36,1); /* @kind other */
   --ease-in-out:cubic-bezier(.65,0,.35,1); /* @kind other */

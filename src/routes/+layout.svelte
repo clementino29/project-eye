@@ -48,7 +48,7 @@
 		font-size: 13px;
 		color: var(--fg-2);
 		background: rgba(53, 106, 140, 0.22);
-		border-bottom: 1px solid var(--border-subtle);
+		border-bottom: 1px solid var(--border-line);
 	}
 	.lecture-seule i {
 		color: var(--apricot-300);

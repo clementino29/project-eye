@@ -126,23 +126,20 @@
 		overflow: auto;
 		padding: 12px 14px;
 		border-radius: var(--radius-md, 10px);
-		background: #0b151c;
-		color: #d8e3ea;
+		background: var(--bg-sunken);
+		color: var(--fg-2);
 		border: 1px solid var(--border-subtle);
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-family: var(--font-mono);
 		font-size: 12.5px;
 		line-height: 1.5;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
 	.gris {
-		color: #8aa0ad;
+		color: var(--fg-3);
 	}
 	.rouge {
 		color: var(--danger-fg);
-	}
-	.ecran .rouge {
-		color: #ff9b8f;
 	}
 	.etat {
 		min-height: 18px;

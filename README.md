@@ -51,8 +51,10 @@ npm run db:generate  # après une modification de src/lib/server/db/schema.ts
 
 Avenir Next est sous licence commerciale : les fichiers ne sont pas dans le dépôt (il est public).
 Dépose-les dans `static/fonts/` avant de construire. Noms attendus :
-`AvenirNextLTPro-Regular.otf`, `AvenirNextLTPro-It.otf`, `AvenirNextLTPro-Demi.otf`, `AvenirNextLTPro-Bold.otf`,
+`AvenirNextLTPro-Regular.otf`, `AvenirNextLTPro-It.otf`, `AvenirNextLTPro-Demi.otf`, `AvenirNextLTPro-DemiIt.otf`, `AvenirNextLTPro-Bold.otf`,
 `AvenirNext-Regular.otf`, `AvenirNext-Medium.otf`, `AvenirNext-Bold.otf`.
+Pour la version condensée (affiches, calendrier) : `AvenirNextLTPro-UltLtCn.otf`, `-Cn`, `-MediumCn`, `-DemiCn`, `-BoldCn`, `-HeavyCn`
+et leurs italiques (`-UltLtCnIt`, `-CnIt`, `-MediumCnIt`, `-DemiCnIt`, `-BoldCnIt`, `-HeavyCnIt`), tous dans le design system.
 Sans eux, le hub s'affiche avec Nunito Sans.
 
 ## Configuration

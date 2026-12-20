@@ -71,7 +71,7 @@
 	});
 	const lueur = $derived.by(() => {
 		const b = bandeau ?? { a: 'rgba(53,106,140,.55)', b: 'rgba(53,106,140,.18)' };
-		return `radial-gradient(60% 80% at 12% 0%, ${b.a} 0%, ${b.b} 45%, rgba(11,21,28,0) 80%), radial-gradient(45% 60% at 88% 16%, rgba(53,106,140,.45) 0%, rgba(53,106,140,.12) 45%, rgba(11,21,28,0) 75%)`;
+		return `radial-gradient(60% 80% at 12% 0%, ${b.a} 0%, ${b.b} 45%, transparent 80%), radial-gradient(45% 60% at 88% 16%, rgba(53,106,140,.45) 0%, rgba(53,106,140,.12) 45%, transparent 75%)`;
 	});
 	const pourcent = (v: number | null) =>
 		v === null ? '–' : `${(Math.floor(v * 10000) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;

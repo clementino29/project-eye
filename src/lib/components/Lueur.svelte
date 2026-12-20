@@ -40,6 +40,11 @@
 	.voile {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, rgba(11, 21, 28, 0.45) 0%, rgba(11, 21, 28, 0.72) 50%, rgba(11, 21, 28, 1) 100%);
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--bg-page) 45%, transparent) 0%,
+			color-mix(in srgb, var(--bg-page) 72%, transparent) 50%,
+			var(--bg-page) 100%
+		);
 	}
 </style>
