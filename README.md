@@ -77,6 +77,7 @@ Tout passe par des variables d'environnement, décrites dans [`.env.example`](.e
 | `PELICAN_URL` | Adresse de Sakura Panel. `PELICAN_API_KEYS_URL` et `PELICAN_SERVER_URL_TEMPLATE` sont facultatives. |
 | `KUMA_URL`, `KUMA_STATUS_SLUG` | Page de statut publique d'Uptime Kuma. |
 | `DISCORD_WEBHOOK_URL` | Facultatif. Webhook du salon Discord où le hub annonce un serveur démarré et ce qui est prévu le lendemain. |
+| `DISCORD_ROLE_JOUEURS` | Facultatif. Identifiant du rôle (ex. @Joueurs) mentionné dans les annonces de la veille, et seulement celles-là. |
 | `HEURE_SYNCHRO_STEAM`, `HEURE_ANNONCES` | Facultatives. Heures (de Paris) des tâches automatiques : 5 h et 18 h par défaut. `TACHES=0` les coupe. |
 | `PLANNING_URL` | Lien « Planning » du menu (par défaut https://calendar.la-sikaverne.fr/, « aucun » le masque). |
 
@@ -146,14 +147,16 @@ Sans clé, les pages s'ouvrent mais la fenêtre « Ajouter un titre » ne peut r
 
 Le hub lance seul deux tâches, à l'heure de Paris (en plus de l'arrêt automatique des serveurs, vu plus haut) :
 
-- **chaque nuit** (`HEURE_SYNCHRO_STEAM`, 5 h) : il relit les bibliothèques Steam de tous les membres liés, comme le bouton « Actualiser » de Quoi faire ? ;
+- **chaque nuit** (`HEURE_SYNCHRO_STEAM`, 5 h) : il relit les bibliothèques Steam de tous les membres liés, comme le bouton « Actualiser » de Quoi faire ?, et note le temps de jeu de chaque jeu (seulement quand il a bougé), gardé pour de futures statistiques ;
 - **chaque jour** (`HEURE_ANNONCES`, 18 h) : il annonce sur Discord les soirées de la Watch list commune et les sessions de parties prévues le lendemain.
 
 Chaque tâche tourne une fois par jour ; si le hub était arrêté à l'heure prévue, elle tourne à son redémarrage. Il annonce aussi
-sur Discord un serveur démarré depuis la page Panel (sans son adresse). Les annonces ne citent que les prénoms et ne mentionnent personne.
+sur Discord un serveur démarré depuis la page Panel (sans son adresse). Les annonces ne citent que les prénoms et ne mentionnent personne, sauf le rôle
+`DISCORD_ROLE_JOUEURS` s'il est réglé, dans les annonces de la veille seulement.
 
 Pour les annonces, crée un webhook dans le salon voulu (*Paramètres du salon › Intégrations › Webhooks*) et colle son adresse dans
-`DISCORD_WEBHOOK_URL`. La page Compte des admins montre le dernier passage de chaque tâche et un bouton « Envoyer un test ».
+`DISCORD_WEBHOOK_URL`. Pour la mention du rôle, active le mode développeur de Discord (*Paramètres utilisateur › Avancés*), puis
+copie l'identifiant du rôle (*Paramètres du serveur › Rôles*, clic droit) dans `DISCORD_ROLE_JOUEURS`. La page Compte des admins montre le dernier passage de chaque tâche et un bouton « Envoyer un test ».
 
 La prochaine session d'une partie se règle dans « Modifier la partie » ; elle s'efface quand la session est ajoutée au journal.
 

@@ -2,6 +2,7 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { config } from './config.ts';
 import { db, schema } from './db/index.ts';
+import { cleJour } from '../commune.ts';
 
 type Fetch = typeof fetch;
 
@@ -75,9 +76,12 @@ export class ClientSteam {
 		return p ? { nom: p.personaname, public: p.communityvisibilitystate === 3 } : null;
 	}
 
-	/** Renvoie null si la bibliothèque est privée (« Détails des jeux » non public). */
-	async jeuxPossedes(steamId: string): Promise<{ appid: number; name: string }[] | null> {
-		const r = await this.api<{ response: { game_count?: number; games?: { appid: number; name: string }[] } }>(
+	/**
+	 * Renvoie null si la bibliothèque est privée (« Détails des jeux » non public).
+	 * `playtime_forever` : temps de jeu total en minutes (absent si Steam le cache).
+	 */
+	async jeuxPossedes(steamId: string): Promise<JeuPossede[] | null> {
+		const r = await this.api<{ response: { game_count?: number; games?: JeuPossede[] } }>(
 			'IPlayerService/GetOwnedGames/v1/',
 			{ steamid: steamId, include_appinfo: '1', include_played_free_games: '1' }
 		);
@@ -98,6 +102,12 @@ export class ClientSteam {
 		const e = json[String(appid)];
 		return e?.success && e.data ? e.data : null;
 	}
+}
+
+export interface JeuPossede {
+	appid: number;
+	name: string;
+	playtime_forever?: number;
 }
 
 export interface FicheStore {
@@ -161,12 +171,46 @@ export async function synchroniserMembre(membreId: number, steam = new ClientSte
 		for (const j of jeux) {
 			tx.insert(schema.possessions).values({ membreId, steamAppId: j.appid, importeLe: now }).run();
 		}
+		releverTempsDeJeu(tx, membreId, jeux, cleJour(new Date(now)));
 		tx.update(schema.membres)
 			.set({ etatSteam: 'liee', derniereSyncSteam: now })
 			.where(eq(schema.membres.id, membreId))
 			.run();
 	});
 	return { etat: 'liee' as const, total: jeux.length };
+}
+
+type Base = Pick<ReturnType<typeof db>, 'select' | 'insert'>;
+
+/**
+ * Note le temps de jeu total de chaque jeu, seulement s'il a changé depuis le dernier
+ * relevé (voir la table releves_temps_jeu). Deux synchros le même jour : la seconde
+ * remplace la première.
+ */
+export function releverTempsDeJeu(base: Base, membreId: number, jeux: JeuPossede[], jour: string) {
+	const t = schema.relevesTempsJeu;
+	// SQLite renvoie la ligne du max(jour) pour les autres colonnes : le dernier total de chaque jeu.
+	const derniers = new Map(
+		base
+			.select({ app: t.steamAppId, minutes: t.minutesTotal, jour: sql<string>`max(${t.jour})` })
+			.from(t)
+			.where(eq(t.membreId, membreId))
+			.groupBy(t.steamAppId)
+			.all()
+			.map((r) => [r.app, r.minutes])
+	);
+	let notes = 0;
+	for (const j of jeux) {
+		const minutes = j.playtime_forever;
+		if (typeof minutes !== 'number' || !Number.isSafeInteger(minutes) || minutes < 0) continue;
+		if (derniers.get(j.appid) === minutes) continue;
+		base.insert(t)
+			.values({ membreId, steamAppId: j.appid, jour, minutesTotal: minutes })
+			.onConflictDoUpdate({ target: [t.membreId, t.steamAppId, t.jour], set: { minutesTotal: minutes } })
+			.run();
+		notes++;
+	}
+	return notes;
 }
 
 let ficheEnCours: Promise<void> | null = null;

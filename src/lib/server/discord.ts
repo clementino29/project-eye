@@ -39,20 +39,30 @@ function versEmbed(a: Annonce) {
 /**
  * Envoie une ou plusieurs annonces (10 au plus par message, la limite de Discord).
  * Renvoie le nombre d'annonces envoyées : 0 si le webhook n'est pas réglé ou si Discord refuse.
+ * `mentionJoueurs` : mentionne le rôle DISCORD_ROLE_JOUEURS (s'il est réglé), une seule fois,
+ * dans le premier message. Seules les annonces de la veille s'en servent.
  */
-export async function annoncer(annonces: Annonce | Annonce[]): Promise<number> {
+export async function annoncer(annonces: Annonce | Annonce[], options: { mentionJoueurs?: boolean } = {}): Promise<number> {
 	const liste = [annonces].flat();
 	const webhook = config.discord.webhook;
 	if (!webhook || !liste.length) return 0;
+	const role = options.mentionJoueurs ? config.discord.roleJoueurs : undefined;
 	let envoyees = 0;
 	for (let i = 0; i < liste.length; i += 10) {
 		const paquet = liste.slice(i, i + 10);
+		const mention = role && i === 0 ? role : undefined;
 		try {
 			const rep = await envoyeur(webhook, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				// Aucune mention (@everyone, rôles, membres) ne peut partir d'un nom saisi sur le hub.
-				body: JSON.stringify({ username: 'Nohriancons', embeds: paquet.map(versEmbed), allowed_mentions: { parse: [] } }),
+				// Aucune mention (@everyone, membres) ne peut partir d'un nom saisi sur le hub :
+				// seul le rôle des joueurs, choisi dans le .env, peut être autorisé.
+				body: JSON.stringify({
+					username: 'Nohriancons',
+					...(mention ? { content: `<@&${mention}>` } : {}),
+					embeds: paquet.map(versEmbed),
+					allowed_mentions: mention ? { parse: [], roles: [mention] } : { parse: [] }
+				}),
 				signal: AbortSignal.timeout(8000)
 			});
 			if (!rep.ok) {
