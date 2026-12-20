@@ -6,8 +6,10 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Lueur from '#lib/components/Lueur.svelte';
 	import { toasts } from '#lib/toasts.svelte.ts';
+	import { envoyer } from '#lib/actions.ts';
 	import { dureeLisible, JEU_MAX, libelleEtat, TITRE_MAX } from '#lib/clips.ts';
 	import { tailleLisible } from '#lib/fichiers.ts';
+	import { ilYa } from '#lib/libelles.ts';
 	import { rafraichirTantQueVisible } from '#lib/rafraichir.ts';
 
 	let { data } = $props();
@@ -18,6 +20,13 @@
 	let titre = $state(untrack(() => data.clip.titre));
 	let jeu = $state(untrack(() => data.clip.jeu ?? ''));
 	let envoi = $state(false);
+	let topEnCours = $state(false);
+	let partage = $state<{ lien: string; expire: number } | null>(null);
+	let envoiDiscord = $state(false);
+	let confirmerDiscord = $state(false);
+	let commentaire = $state('');
+	let envoiCommentaire = $state(false);
+	const COMMENTAIRE_MAX = 500;
 
 	const pret = $derived(c.etat === 'pret');
 	const date = $derived(new Date(c.creeLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }));
@@ -26,6 +35,49 @@
 	$effect(() => {
 		if (!pret && c.etat !== 'erreur') return rafraichirTantQueVisible(invalidateAll, 4000);
 	});
+
+	const prenom = (nom: string) => nom.split(' ')[0];
+	const jourLong = (t: number) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+	async function basculerTop() {
+		topEnCours = true;
+		await envoyer('?/top', {}, { silencieux: true });
+		topEnCours = false;
+	}
+	async function creerLien() {
+		const r = (await envoyer('?/partager', {}, { silencieux: true })) as { lien?: string; expire?: number } | null;
+		if (r?.lien && r.expire) partage = { lien: r.lien, expire: r.expire };
+	}
+	async function copier() {
+		if (!partage) return;
+		try {
+			await navigator.clipboard.writeText(partage.lien);
+			toasts.montrer('success', 'Lien copié', `Valable jusqu’à ${jourLong(partage.expire)}.`);
+		} catch {
+			toasts.montrer('info', 'Copie impossible', 'Sélectionne le lien pour le copier.');
+		}
+	}
+	async function couperLiens() {
+		if (await envoyer('?/couperLiens', {})) partage = null;
+	}
+	async function versDiscord() {
+		if (data.discord.envoyeLe && !confirmerDiscord) {
+			confirmerDiscord = true;
+			return;
+		}
+		envoiDiscord = true;
+		await envoyer('?/discord', {});
+		envoiDiscord = false;
+		confirmerDiscord = false;
+	}
+	async function commenter(e: SubmitEvent) {
+		e.preventDefault();
+		if (!commentaire.trim() || envoiCommentaire) return;
+		envoiCommentaire = true;
+		const r = await envoyer('?/commenter', { texte: commentaire }, { silencieux: true });
+		envoiCommentaire = false;
+		if (r) commentaire = '';
+	}
 
 	function ouvrirEdition() {
 		titre = c.titre;
@@ -63,7 +115,7 @@
 	</nav>
 
 	<div class="corps">
-		<section class="scene" aria-label={c.type === 'video' ? 'Lecteur' : 'Capture'}>
+		<div class="scene">
 			{#if c.media && c.etat !== 'erreur'}
 				{#if c.type === 'video'}
 					{#key c.media + c.etat}
@@ -85,7 +137,41 @@
 					{libelleEtat(c.type, c.etat, c.progression)}{#if c.etat !== 'erreur' && c.type === 'video'}. En attendant, c’est le fichier d’origine qui est lu (certains formats, comme le MKV, ne se lisent qu’après).{/if}
 				</p>
 			{/if}
-		</section>
+
+			<section class="nh-card coms" aria-labelledby="titre-coms">
+				<h2 id="titre-coms">Commentaires{#if data.commentaires.length}<span class="nb">{data.commentaires.length}</span>{/if}</h2>
+				{#if data.commentaires.length}
+					<ul>
+						{#each data.commentaires as m (m.id)}
+							<li>
+								{#if m.auteur}<Avatar nom={m.auteur.nom} src={m.auteur.photo} taille={32} />{:else}<span class="sans-auteur" aria-hidden="true"></span>{/if}
+								<div class="com">
+									<p class="qui"><strong>{m.auteur ? prenom(m.auteur.nom) : 'Ancien membre'}</strong><span>{ilYa(m.creeLe)}</span></p>
+									<p class="texte-com">{m.texte}</p>
+								</div>
+								{#if m.peutSupprimer}
+									<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm nh-iconbtn" aria-label="Supprimer ce commentaire" title="Supprimer" onclick={() => envoyer('?/supprimerCommentaire', { id: m.id })}>
+										<i class="icon-trash-2" aria-hidden="true"></i>
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="aucun">Pas encore de commentaire.</p>
+				{/if}
+				<form class="ecrire" onsubmit={commenter}>
+					<label class="sr-only" for="cl-com">Ton commentaire</label>
+					<textarea id="cl-com" bind:value={commentaire} maxlength={COMMENTAIRE_MAX} rows="2" placeholder="Un mot sur ce clip…"></textarea>
+					<div class="ecrire-pied">
+						<span class="compteur" class:proche={commentaire.length > COMMENTAIRE_MAX - 50}>{commentaire.length} / {COMMENTAIRE_MAX}</span>
+						<button type="submit" class="nh-btn nh-btn--primary nh-btn--sm" disabled={!commentaire.trim() || envoiCommentaire}>
+							<i class="icon-send" aria-hidden="true"></i>Publier
+						</button>
+					</div>
+				</form>
+			</section>
+		</div>
 
 		<aside class="nh-card infos">
 			{#if edition}
@@ -123,6 +209,16 @@
 					</div>
 				</dl>
 				<div class="actions">
+					<button
+						type="button"
+						class="nh-btn {c.monTop ? 'nh-btn--primary' : 'nh-btn--outline'} top"
+						aria-pressed={c.monTop}
+						disabled={topEnCours}
+						onclick={basculerTop}
+						title={c.monTop ? 'Retirer ton top' : 'Mettre un top'}
+					>
+						<i class="icon-flame" aria-hidden="true"></i>Top{#if c.tops}<span class="nb-top">{c.tops}</span>{/if}
+					</button>
 					{#if c.media}
 						<a href="{c.media}?telecharger=1" class="nh-btn nh-btn--secondary" download><i class="icon-download" aria-hidden="true"></i>Télécharger</a>
 					{/if}
@@ -130,6 +226,33 @@
 						<button type="button" class="nh-btn nh-btn--ghost" onclick={ouvrirEdition}><i class="icon-pencil" aria-hidden="true"></i>Modifier</button>
 					{/if}
 				</div>
+
+				{#if pret}
+					<div class="partage">
+						<h2>Partager</h2>
+						{#if partage}
+							<div class="lien">
+								<div class="nh-input"><input readonly value={partage.lien} aria-label="Lien de partage" onfocus={(e) => e.currentTarget.select()} /></div>
+								<button type="button" class="nh-btn nh-btn--secondary nh-btn--sm" onclick={copier}><i class="icon-copy" aria-hidden="true"></i>Copier</button>
+							</div>
+							<p class="note">Pour quelqu’un sans compte, jusqu’à {jourLong(partage.expire)}.</p>
+						{:else}
+							<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm aligne" onclick={creerLien}><i class="icon-link" aria-hidden="true"></i>Créer un lien de partage (7 jours)</button>
+						{/if}
+						{#if data.discord.configure}
+							<button type="button" class="nh-btn {confirmerDiscord ? 'nh-btn--primary' : 'nh-btn--ghost'} nh-btn--sm aligne" disabled={envoiDiscord} onclick={versDiscord}>
+								<i class="icon-send" aria-hidden="true"></i>{envoiDiscord ? 'Envoi…' : confirmerDiscord ? 'Confirmer le nouvel envoi' : data.discord.envoyeLe ? 'Renvoyer sur Discord' : 'Envoyer sur Discord'}
+							</button>
+							<p class="note">
+								{#if data.discord.envoyeLe}Déjà envoyé {ilYa(data.discord.envoyeLe)}{data.discord.envoyePar ? ` par ${prenom(data.discord.envoyePar)}` : ''}.{' '}{/if}
+								{data.discord.fichier ? 'Le fichier part tel quel dans le salon des clips.' : 'Plus de 10 Mo : un lien de partage part à la place, avec l’aperçu.'}
+							</p>
+						{/if}
+						{#if data.peutGerer}
+							<button type="button" class="nh-btn nh-btn--ghost nh-btn--sm aligne gris" onclick={couperLiens}><i class="icon-link-2-off" aria-hidden="true"></i>Couper les liens déjà donnés</button>
+						{/if}
+					</div>
+				{/if}
 				{#if data.peutGerer}
 					<form method="POST" action="?/supprimer" class="suppr" use:enhance={() => {
 						envoi = true;
@@ -306,6 +429,152 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
+	}
+	.nb-top {
+		margin-left: 2px;
+		font-variant-numeric: tabular-nums;
+	}
+	.partage {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
+		padding-top: 14px;
+		border-top: 1px solid var(--border-line);
+	}
+	.partage h2 {
+		font: var(--type-overline);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--fg-3);
+		margin-bottom: 4px;
+	}
+	.aligne {
+		margin-left: -12px;
+	}
+	.gris {
+		color: var(--fg-3);
+	}
+	.lien {
+		display: flex;
+		gap: 8px;
+		width: 100%;
+	}
+	.lien .nh-input {
+		flex: 1;
+		min-width: 0;
+		height: var(--control-sm);
+	}
+	.lien input {
+		font: var(--type-body-sm);
+	}
+	.note {
+		margin: 0 0 6px;
+		font: var(--type-body-sm);
+		color: var(--fg-3);
+	}
+	.coms {
+		padding: 20px 22px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	.coms h2 {
+		font: var(--type-h4);
+		color: var(--fg-1);
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.coms .nb {
+		font: var(--type-label);
+		font-size: 12px;
+		padding: 1px 8px;
+		border-radius: var(--radius-pill);
+		background: var(--surface-3);
+		color: var(--fg-2);
+	}
+	.coms ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.coms li {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+	}
+	.sans-auteur {
+		width: 32px;
+		height: 32px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--surface-3);
+	}
+	.com {
+		flex: 1;
+		min-width: 0;
+	}
+	.qui {
+		margin: 0;
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
+		font: var(--type-body-sm);
+		color: var(--fg-3);
+	}
+	.qui strong {
+		color: var(--fg-1);
+		font-weight: 600;
+	}
+	.texte-com {
+		margin: 2px 0 0;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+		color: var(--fg-2);
+	}
+	.aucun {
+		margin: 0;
+		color: var(--fg-3);
+		font: var(--type-body-sm);
+	}
+	.ecrire {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	textarea {
+		width: 100%;
+		resize: vertical;
+		min-height: 64px;
+		padding: 10px 14px;
+		background: var(--bg-sunken);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-md);
+		color: var(--fg-1);
+		font: var(--type-body);
+	}
+	textarea:focus {
+		outline: none;
+		border-color: var(--apricot-300);
+		box-shadow: var(--ring-focus);
+	}
+	.ecrire-pied {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.compteur {
+		font: var(--type-body-sm);
+		color: var(--fg-3);
+		font-variant-numeric: tabular-nums;
+	}
+	.compteur.proche {
+		color: var(--warning-fg);
 	}
 	.suppr {
 		display: flex;

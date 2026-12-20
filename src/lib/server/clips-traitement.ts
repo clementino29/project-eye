@@ -12,6 +12,7 @@ import { config } from './config.ts';
 import { db, schema } from './db/index.ts';
 import type { Clip } from './db/schema.ts';
 import { cheminClip, clipParId, nouveauNom, supprimerFichierClip, tailleSurDisque } from './clips.ts';
+import { annoncerClip } from './clips-discord.ts';
 
 export interface InfoMedia {
 	duree: number | null;
@@ -188,6 +189,9 @@ async function traiter(c: Clip) {
 			pretLe: Date.now()
 		});
 		if (r.jeter && r.jeter !== r.fichier) supprimerFichierClip(r.jeter);
+		// Annonce dans le salon des clips (si réglé et demandé à l'envoi), sans attendre Discord.
+		const pret = clipParId(c.id);
+		if (pret) annoncerClip(pret).catch((e) => console.error('[clips] annonce', c.id, e));
 	} catch (e) {
 		const message = e instanceof Error ? e.message : String(e);
 		console.error('[clips] traitement', c.id, message);

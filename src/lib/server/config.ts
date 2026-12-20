@@ -111,6 +111,11 @@ export const config = {
 			const v = lire('DISCORD_WEBHOOK_URL');
 			return v && /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v) ? v : undefined;
 		},
+		/** Salon dédié aux clips : annonces des nouveaux clips et bouton « Envoyer sur Discord ». */
+		get webhookClips() {
+			const v = lire('DISCORD_CLIPS_WEBHOOK_URL');
+			return v && /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v) ? v : undefined;
+		},
 		/** Rôle mentionné dans les annonces de la veille (vide = aucune mention). */
 		get roleJoueurs() {
 			const v = lire('DISCORD_ROLE_JOUEURS');

@@ -7,13 +7,17 @@ import { progression } from '#lib/server/clips-traitement.ts';
 // les admins et le groupe hub.clips y déposent.
 export const load = ({ locals }) => {
 	const moi = exigerMembre(locals);
-	const clips = lireClips().map((c) => ({ ...c, progression: progression(c.id) }));
+	const clips = lireClips(moi.id).map((c) => ({ ...c, progression: progression(c.id) }));
 	const jeux = [...new Set(clips.map((c) => c.jeu).filter((j): j is string => !!j))].sort((a, b) => a.localeCompare(b, 'fr'));
 	const depot = peutDeposerClips(moi);
+	// Auteurs, pour filtrer par membre.
+	const auteurs = [...new Map(clips.filter((c) => c.auteur).map((c) => [c.auteur!.id, c.auteur!])).values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 	return {
 		clips,
 		jeux,
+		auteurs,
 		peutDeposer: depot,
+		annonceDiscord: !!config.discord.webhookClips,
 		// La place prise ne regarde que ceux qui déposent.
 		place: depot ? { ...quota(), tailleMax: config.clips.tailleMax } : null
 	};

@@ -154,16 +154,56 @@ export function versVueClip(c: Clip, auteur: Pick<Membre, 'id' | 'nom' | 'photo'
 }
 export type VueClip = ReturnType<typeof versVueClip>;
 
-/** Tous les clips, du plus récent au plus ancien. */
-export function lireClips() {
-	const lignes = db()
+/** Tous les clips, du plus récent au plus ancien, avec leurs « top » et commentaires. */
+export function lireClips(moiId: number | null = null) {
+	const base = db();
+	const lignes = base
 		.select({ clip: schema.clips, auteur: schema.membres })
 		.from(schema.clips)
 		.leftJoin(schema.membres, eq(schema.membres.id, schema.clips.auteurId))
 		.orderBy(desc(schema.clips.creeLe), desc(schema.clips.id))
 		.all();
-	return lignes.map((l) => versVueClip(l.clip, l.auteur));
+	const tops = new Map<number, number>();
+	const mesTops = new Set<number>();
+	for (const t of base.select({ clipId: schema.topsClip.clipId, membreId: schema.topsClip.membreId }).from(schema.topsClip).all()) {
+		tops.set(t.clipId, (tops.get(t.clipId) ?? 0) + 1);
+		if (t.membreId === moiId) mesTops.add(t.clipId);
+	}
+	const commentaires = new Map(
+		base
+			.select({ clipId: schema.commentairesClip.clipId, n: sql<number>`count(*)` })
+			.from(schema.commentairesClip)
+			.groupBy(schema.commentairesClip.clipId)
+			.all()
+			.map((r) => [r.clipId, r.n])
+	);
+	return lignes.map((l) => ({
+		...versVueClip(l.clip, l.auteur),
+		tops: tops.get(l.clip.id) ?? 0,
+		monTop: mesTops.has(l.clip.id),
+		commentaires: commentaires.get(l.clip.id) ?? 0
+	}));
 }
+
+/** Commentaires d'un clip, du plus ancien au plus récent. */
+export function lireCommentaires(clipId: number) {
+	return db()
+		.select({ c: schema.commentairesClip, auteur: schema.membres })
+		.from(schema.commentairesClip)
+		.leftJoin(schema.membres, eq(schema.membres.id, schema.commentairesClip.auteurId))
+		.where(eq(schema.commentairesClip.clipId, clipId))
+		.orderBy(schema.commentairesClip.creeLe, schema.commentairesClip.id)
+		.all()
+		.map(({ c, auteur }) => ({
+			id: c.id,
+			texte: c.texte,
+			creeLe: c.creeLe,
+			auteurId: c.auteurId,
+			auteur: auteur ? { id: auteur.id, nom: auteur.nom, photo: urlPhoto(auteur) } : null
+		}));
+}
+
+export const COMMENTAIRE_MAX = 500;
 
 export function supprimerClip(c: Clip) {
 	db().delete(schema.clips).where(eq(schema.clips.id, c.id)).run();

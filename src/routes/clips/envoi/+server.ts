@@ -1,4 +1,4 @@
-// Envoi d'un clip ou d'une capture : POST /clips/envoi?titre=…&jeu=…&nomFichier=…
+// Envoi d'un clip ou d'une capture : POST /clips/envoi?titre=…&jeu=…&nomFichier=…&annoncer=0|1
 // Le corps de la requête est le fichier lui-même, écrit sur le disque au fil de l'eau.
 // Le format est lu dans ses premiers octets ; la compression se fait ensuite, en tâche de fond.
 import fs from 'node:fs';
@@ -56,7 +56,9 @@ export const POST = async ({ request, url, locals }) => {
 			nomOriginal,
 			taille: stocke.taille,
 			tailleOriginale: stocke.taille,
-			creeLe: Date.now()
+			creeLe: Date.now(),
+			// Annonce dans le salon Discord des clips quand il est prêt (case cochée par défaut).
+			annoncer: q.get('annoncer') !== '0'
 		})
 		.returning()
 		.get();
