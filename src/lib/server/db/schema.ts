@@ -2,7 +2,7 @@
 // Les données Steam (jeux_steam, possessions, envies) restent séparées des jeux
 // que le groupe suit à la main (jeux).
 import { sql } from 'drizzle-orm';
-import { integer, primaryKey, sqliteTable, text, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { integer, primaryKey, real, sqliteTable, text, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const maintenant = sql`(unixepoch() * 1000)`;
 
@@ -33,6 +33,8 @@ export const membres = sqliteTable('membres', {
 	role: text('role', { enum: ['membre', 'admin'] }).notNull().default('membre'),
 	/** Membre du groupe Authentik des fichiers (AUTHENTIK_FILES_GROUP) : peut ajouter des fichiers. */
 	deposeFichiers: integer('depose_fichiers', { mode: 'boolean' }).notNull().default(false),
+	/** Membre du groupe Authentik des clips (AUTHENTIK_CLIPS_GROUP) : peut déposer des clips et des captures. */
+	deposeClips: integer('depose_clips', { mode: 'boolean' }).notNull().default(false),
 	/** En millisecondes, comme avant : seul le type TypeScript change (Date). */
 	creeLe: integer('cree_le', { mode: 'timestamp_ms' }).notNull().default(maintenant),
 	majLe: integer('maj_le', { mode: 'timestamp_ms' }),
@@ -396,6 +398,43 @@ export const vacances = sqliteTable(
 	(t) => [primaryKey({ columns: [t.membreId, t.semaine] }), index('vacances_semaine').on(t.semaine)]
 );
 
+/**
+ * Clips de jeux et captures d'écran (rubrique Clips, membres seulement).
+ * Un envoi garde d'abord le fichier d'origine (`original`) ; la file de traitement le compresse
+ * (vidéo H.264, image WebP), remplit `fichier` et efface l'original.
+ */
+export const clips = sqliteTable(
+	'clips',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		type: text('type', { enum: ['video', 'image'] }).notNull(),
+		titre: text('titre').notNull(),
+		/** Jeu, en texte libre (pour filtrer la galerie). */
+		jeu: text('jeu'),
+		/** Vide si le membre a été supprimé : le clip reste. */
+		auteurId: integer('auteur_id').references(() => membres.id, { onDelete: 'set null' }),
+		etat: text('etat', { enum: ['attente', 'traitement', 'pret', 'erreur'] }).notNull().default('attente'),
+		erreur: text('erreur'),
+		/** Fichier d'origine, gardé jusqu'à la fin du traitement. */
+		original: text('original'),
+		/** Fichier servi une fois traité. */
+		fichier: text('fichier'),
+		vignette: text('vignette'),
+		typeMime: text('type_mime').notNull(),
+		nomOriginal: text('nom_original').notNull(),
+		/** Place prise sur le disque (original, fichier traité et vignette), pour le quota. */
+		taille: integer('taille').notNull(),
+		tailleOriginale: integer('taille_originale').notNull(),
+		/** Durée en secondes (vidéos). */
+		duree: real('duree'),
+		largeur: integer('largeur'),
+		hauteur: integer('hauteur'),
+		creeLe: integer('cree_le').notNull(),
+		pretLe: integer('pret_le')
+	},
+	(t) => [index('clips_cree').on(t.creeLe), index('clips_etat').on(t.etat)]
+);
+
 export const envies = sqliteTable(
 	'envies',
 	{
@@ -701,6 +740,7 @@ export const fichiers = sqliteTable(
 );
 
 export type Membre = typeof membres.$inferSelect;
+export type Clip = typeof clips.$inferSelect;
 export type JeuSteam = typeof jeuxSteam.$inferSelect;
 export type Titre = typeof titres.$inferSelect;
 export type Soiree = typeof soirees.$inferSelect;

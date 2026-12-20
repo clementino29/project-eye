@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { asc, eq } from 'drizzle-orm';
 import { ouvrirBase, remplacerBase, db, schema } from '../db/index.ts';
-import { ClientSteam, synchroniserMembre, type JeuPossede } from '../steam.ts';
+import { ClientSteam, completerFiches, synchroniserMembre, type JeuPossede } from '../steam.ts';
 import type { Membre } from '../db/schema.ts';
 
 let lea: Membre;
@@ -72,5 +72,21 @@ describe('relevé du temps de jeu', () => {
 	it('efface les relevés avec le membre', () => {
 		db().delete(schema.membres).where(eq(schema.membres.id, lea.id)).run();
 		expect(releves()).toEqual([]);
+	});
+});
+
+describe('fiches Steam', () => {
+	it('complète les fiches même après un passage où il n’y avait rien à lire', async () => {
+		const lues: number[] = [];
+		const store = { fiche: async (id: number) => (lues.push(id), { name: 'Jeu', categories: [{ id: 9, description: 'Coop' }] }) } as unknown as ClientSteam;
+		await completerFiches(60, store);
+		expect(lues).toEqual([]);
+		const a = db().insert(schema.membres).values({ authentikId: 'x', pseudo: 'x', nom: 'X' }).returning().get();
+		const b = db().insert(schema.membres).values({ authentikId: 'y', pseudo: 'y', nom: 'Y' }).returning().get();
+		db().insert(schema.jeuxSteam).values({ steamAppId: 42, nom: 'Coop' }).onConflictDoNothing().run();
+		for (const m of [a, b]) db().insert(schema.possessions).values({ membreId: m.id, steamAppId: 42, importeLe: 1 }).run();
+		await completerFiches(60, store);
+		expect(lues).toEqual([42]);
+		expect(db().select().from(schema.jeuxSteam).where(eq(schema.jeuxSteam.steamAppId, 42)).get()).toMatchObject({ mode: 'coop' });
 	});
 });

@@ -80,6 +80,10 @@ export const config = {
 		get groupeFichiers() {
 			return lire('AUTHENTIK_FILES_GROUP') ?? 'hub.files';
 		},
+		/** Groupe qui peut déposer des clips et des captures (en plus des admins). */
+		get groupeClips() {
+			return lire('AUTHENTIK_CLIPS_GROUP') ?? 'hub.clips';
+		},
 		/** Page où chacun modifie son nom, son e-mail et son pseudo. */
 		get urlProfil() {
 			const explicite = lire('AUTHENTIK_PROFILE_URL');
@@ -157,6 +161,26 @@ export const config = {
 		/** FICHIERS_TAILLE_MAX : en octets, ou avec une unité (500M, 2G). Par défaut 2 Go. */
 		get tailleMax() {
 			return lireTaille(lire('FICHIERS_TAILLE_MAX')) ?? 2 * 1024 ** 3;
+		}
+	},
+	/** Clips & captures : dossier, taille maximale d'un envoi, place totale et compression. */
+	clips: {
+		/** Par défaut à côté de la base (/data/clips dans Docker). */
+		get dossier() {
+			return lire('CLIPS_PATH') ?? path.join(path.dirname(lire('DATABASE_PATH') ?? './data/hub.db'), 'clips');
+		},
+		/** CLIPS_TAILLE_MAX : un envoi, 1 Go par défaut. */
+		get tailleMax() {
+			return lireTaille(lire('CLIPS_TAILLE_MAX')) ?? 1024 ** 3;
+		},
+		/** CLIPS_QUOTA : place totale des clips et captures, 50 Go par défaut. */
+		get quota() {
+			return lireTaille(lire('CLIPS_QUOTA')) ?? 50 * 1024 ** 3;
+		},
+		/** Cœurs donnés à FFmpeg (CLIPS_FFMPEG_THREADS, 2 par défaut). */
+		get threads() {
+			const n = Number(lire('CLIPS_FFMPEG_THREADS'));
+			return Number.isInteger(n) && n >= 1 && n <= 16 ? n : 2;
 		}
 	},
 	pelican: {

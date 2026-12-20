@@ -7,8 +7,8 @@ export const load = async ({ locals }) => {
 	return {
 		moi: m ? { id: m.id, nom: m.nom, pseudo: m.pseudo, photo: urlPhoto(m), role: m.role } : null,
 		// Films & séries : la Watch list commune pour tous, Ma watchlist pour les membres.
-		// Fichiers & applis et Vacances : réservés aux membres (fermés aux visiteurs).
-		rubriques: { films: true, filmsCommune: true, fichiers: !!m, vacances: !!m, planningUrl: config.planningUrl },
+		// Fichiers & applis, Clips et Vacances : réservés aux membres (fermés aux visiteurs).
+		rubriques: { films: true, filmsCommune: true, fichiers: !!m, clips: !!m, vacances: !!m, planningUrl: config.planningUrl },
 		etatStatus: await etatGlobalRapide()
 	};
 };

@@ -15,6 +15,7 @@
 		if (/^\/films\/(ma-watchlist|les-potes|titre)(\/|$)/.test(p)) return 'watchlist';
 		if (p.startsWith('/films')) return 'films';
 		if (p.startsWith('/fichiers')) return 'fichiers';
+		if (p.startsWith('/clips')) return 'clips';
 		if (p.startsWith('/panel')) return 'panel';
 		if (p.startsWith('/status')) return 'status';
 		if (p.startsWith('/agenda/vacances')) return 'vacances';

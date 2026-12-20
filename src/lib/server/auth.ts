@@ -68,7 +68,8 @@ export function profilVersMembre(profil: ProfilOidc) {
 		email: (email ?? `${sub}@authentik.invalid`).toLowerCase(),
 		emailVerified: profil.email_verified === true || profil.email_verified === 'true',
 		role: acces.autorise ? acces.role : undefined,
-		deposeFichiers: Array.isArray(profil.groups) && profil.groups.map(String).includes(config.authentik.groupeFichiers)
+		deposeFichiers: Array.isArray(profil.groups) && profil.groups.map(String).includes(config.authentik.groupeFichiers),
+		deposeClips: Array.isArray(profil.groups) && profil.groups.map(String).includes(config.authentik.groupeClips)
 	};
 }
 
@@ -159,7 +160,8 @@ function creerAuth() {
 				authentikId: { type: 'string', required: false, input: true },
 				pseudo: { type: 'string', required: false, input: true },
 				role: { type: 'string', required: false, input: true },
-				deposeFichiers: { type: 'boolean', required: false, input: true }
+				deposeFichiers: { type: 'boolean', required: false, input: true },
+				deposeClips: { type: 'boolean', required: false, input: true }
 			},
 			// Refuse la connexion sans groupe du hub (nouveau membre comme ancien).
 			validateUserInfo: ({ user }) => {

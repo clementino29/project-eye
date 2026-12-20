@@ -26,10 +26,13 @@ export function cheminStocke(nom: string, sous: '' | 'images' = '') {
 /**
  * Écrit un flux (le corps d'une requête) sur le disque, sans le garder en mémoire.
  * Au-delà de `max` octets, tout est effacé et ErreurTaille est levée.
+ * `cible` : dossier d'arrivée (par défaut celui des fichiers), avec son sous-dossier .envois.
  */
-export async function enregistrerFlux(flux: ReadableStream<Uint8Array>, max: number) {
+export async function enregistrerFlux(flux: ReadableStream<Uint8Array>, max: number, cible = dossier()) {
 	const nom = crypto.randomUUID();
-	const temporaire = path.join(dossier('.envois'), nom);
+	const envois = path.join(cible, '.envois');
+	fs.mkdirSync(envois, { recursive: true });
+	const temporaire = path.join(envois, nom);
 	let taille = 0;
 	const compteur = async function* (source: AsyncIterable<Uint8Array>) {
 		for await (const morceau of source) {
@@ -40,7 +43,7 @@ export async function enregistrerFlux(flux: ReadableStream<Uint8Array>, max: num
 	};
 	try {
 		await pipeline(Readable.fromWeb(flux as never), compteur, fs.createWriteStream(temporaire));
-		fs.renameSync(temporaire, path.join(dossier(), nom));
+		fs.renameSync(temporaire, path.join(cible, nom));
 	} catch (e) {
 		fs.rmSync(temporaire, { force: true });
 		throw e;

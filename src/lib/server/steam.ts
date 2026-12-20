@@ -245,10 +245,12 @@ export function completerFiches(max = 60, steam = new ClientSteam()) {
 			}
 		} catch (e) {
 			console.error('[steam] fiches :', e);
-		} finally {
-			ficheEnCours = null;
 		}
-	})();
+		// Remise à zéro par .finally : avec rien à lire, la fonction finit sans rien attendre, et un
+		// « finally » interne passerait avant l'affectation, bloquant les passages suivants.
+	})().finally(() => {
+		ficheEnCours = null;
+	});
 	return ficheEnCours;
 }
 

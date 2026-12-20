@@ -12,6 +12,7 @@ Hub privé du groupe : jeux en cours, parties, choix du jeu, panel serveur et st
 | **Jeux › Parties** | Parties au tour par tour : avancement, gagnant, journal des sessions, prochaine session annoncée sur Discord. |
 | **Jeux › Quoi faire ?** | Jeux Steam en commun entre les présents, onglet « Presque », envies et roue pondérée. |
 | **Fichiers** | Jeux et projets avec leurs fichiers à installer (applis, mods, configs, liens), filtrés par plateforme, et leurs étapes d'installation. Réservé aux membres. |
+| **Clips** | Clips de jeux et captures d'écran de la bande, compressés à l'envoi (vidéo H.264, image WebP) pour tenir dans le quota. Visibles par tous les membres ; dépôt réservé au groupe `hub.clips` et aux admins. |
 | **Panel** | Serveurs Sakura Panel (Pelican) : état, démarrer, arrêter, redémarrer, console, sauvegardes, arrêt automatique, charge de la machine, journal des actions. |
 | **Status** | État des services suivis par Uptime Kuma. |
 | **Agenda › Vacances** | Chacun coche ses semaines de congé sur les 12 mois à venir (case par case ou par période) ; ligne « Ensemble », trois meilleures semaines, jours fériés et ponts. Réservé aux membres. |
@@ -72,6 +73,8 @@ Tout passe par des variables d'environnement, décrites dans [`.env.example`](.e
 | `AUTHENTIK_ISSUER`, `AUTHENTIK_CLIENT_ID`, `AUTHENTIK_CLIENT_SECRET` | Fournisseur OpenID d'Authentik. |
 | `AUTHENTIK_MEMBER_GROUP`, `AUTHENTIK_ADMIN_GROUP` | Groupes qui donnent accès au hub (par défaut `hub-membres` et `hub-admins`). |
 | `AUTHENTIK_FILES_GROUP` | Groupe qui peut créer des projets et déposer des fichiers (par défaut `hub.files`). Les admins le peuvent toujours. |
+| `AUTHENTIK_CLIPS_GROUP` | Groupe qui peut déposer des clips et des captures (par défaut `hub.clips`). Tous les membres les voient ; les admins déposent toujours. |
+| `CLIPS_PATH`, `CLIPS_TAILLE_MAX`, `CLIPS_QUOTA`, `CLIPS_FFMPEG_THREADS` | Facultatives. Dossier des clips (`/data/clips` dans Docker), taille d'un envoi (`1G`), place totale (`50G`) et cœurs donnés à FFmpeg (`2`). |
 | `FICHIERS_PATH`, `FICHIERS_TAILLE_MAX` | Facultatives. Dossier des fichiers envoyés (par défaut `/data/fichiers` dans Docker) et taille maximale d'un fichier (par défaut `2G`). |
 | `STEAM_API_KEY` | Clé Steam Web API, pour les bibliothèques. |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Facultatif. Application Twitch pour chercher les jeux sur IGDB (titre, série, image). |
@@ -97,6 +100,7 @@ Un compte sorti des deux groupes ne peut plus se connecter ; ses sessions ouvert
 
 Pour « Fichiers & applis », crée aussi le groupe `hub.files` (ou celui de `AUTHENTIK_FILES_GROUP`) : ses membres peuvent créer des projets
 et déposer des fichiers. Le droit est lu à la connexion : après un ajout au groupe, il faut se déconnecter puis se reconnecter au hub.
+Pour « Clips & captures », c'est le groupe `hub.clips` (ou celui de `AUTHENTIK_CLIPS_GROUP`), lu de la même façon.
 
 ### Sakura Panel (Pelican)
 
