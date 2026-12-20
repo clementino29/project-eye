@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Barre de navigation du prototype : Accueil, Jeux (trois pages), Films & séries (deux pages),
-	// Fichiers, Clips, Panel, Status, Agenda (Vacances et Planning externe) et Compte.
+	// Fichiers, Clips, Panel, Status, Agenda (Agenda, Vacances et Planning externe) et Compte.
 	// Bureau ≥ 820 px, tablette 560–819 px (menu « Plus »), mobile < 560 px (menu burger).
 	import Avatar from './Avatar.svelte';
 	import type { EtatGlobal } from '#lib/libelles.ts';
@@ -16,6 +16,7 @@
 		| 'clips'
 		| 'panel'
 		| 'status'
+		| 'agenda'
 		| 'vacances'
 		| 'compte'
 		| null;
@@ -27,7 +28,7 @@
 		fichiers: boolean;
 		/** Clips & captures (membres seulement). */
 		clips: boolean;
-		/** Page Vacances du menu Agenda (membres seulement). */
+		/** Agenda commun et page Vacances (membres seulement). */
 		vacances: boolean;
 		planningUrl: string | null;
 	}
@@ -66,9 +67,14 @@
 		...(membre ? [{ cle: 'panel', libelle: 'Panel', icone: 'layout-dashboard', href: '/panel' }] : []),
 		{ cle: 'status', libelle: 'Status', icone: 'activity', href: '/status' }
 	]);
-	/** Menu Agenda : les vacances de la bande et le Planning externe (disponibilités jour par jour). */
+	/** Menu Agenda : l'agenda commun, les vacances de la bande et le Planning externe (disponibilités jour par jour). */
 	const AGENDA = $derived<Lien[]>([
-		...(rubriques.vacances ? [{ cle: 'vacances', libelle: 'Vacances', icone: 'tree-palm', href: '/agenda/vacances' }] : []),
+		...(rubriques.vacances
+			? [
+					{ cle: 'agenda', libelle: 'Agenda', icone: 'calendar-range', href: '/agenda' },
+					{ cle: 'vacances', libelle: 'Vacances', icone: 'tree-palm', href: '/agenda/vacances' }
+				]
+			: []),
 		...(rubriques.planningUrl
 			? [{ cle: 'planning', libelle: 'Planning externe', icone: 'calendar-days', href: rubriques.planningUrl, externe: true }]
 			: [])

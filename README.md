@@ -15,6 +15,7 @@ Hub privé du groupe : jeux en cours, parties, choix du jeu, panel serveur et st
 | **Clips** | Clips de jeux et captures d'écran de la bande, compressés à l'envoi (vidéo H.264, image WebP) pour tenir dans le quota. Visibles par tous les membres ; dépôt réservé au groupe `hub.clips` et aux admins. « Top », commentaires, lien de partage de 7 jours pour quelqu'un sans compte, envoi dans le salon Discord des clips. Envoi direct depuis le PC avec un jeton personnel (page Compte) : config ShareX, script PowerShell qui surveille le dossier Vidéos, ou `curl`. |
 | **Panel** | Serveurs Sakura Panel (Pelican) : état, démarrer, arrêter, redémarrer, console, sauvegardes, arrêt automatique, charge de la machine, journal des actions. |
 | **Status** | État des services suivis par Uptime Kuma. |
+| **Agenda** | Le mois en grille : soirées de la Watch list commune, sessions de parties, vacances de la bande et jours fériés, avec des filtres et « Seulement ce qui me concerne ». Chaque membre peut s'abonner depuis Google Agenda, son iPhone ou Outlook avec un lien iCal personnel (`/agenda/ical/<jeton>.ics`, signé avec `HUB_ENCRYPTION_KEY`, qu'il peut changer ou couper). Réservé aux membres. |
 | **Agenda › Vacances** | Chacun coche ses semaines de congé sur les 12 mois à venir (case par case ou par période) ; ligne « Ensemble », trois meilleures semaines, jours fériés et ponts. Réservé aux membres. |
 | **Agenda › Planning externe** | Lien vers le planning des disponibilités jour par jour (`PLANNING_URL`). |
 | **Compte** | Profil Authentik, photo, liaison Steam, clé Sakura Panel. Les admins y voient la liste des membres. |
@@ -67,7 +68,7 @@ Tout passe par des variables d'environnement, décrites dans [`.env.example`](.e
 | Variable | Rôle |
 | --- | --- |
 | `ORIGIN` | Adresse publique du hub, par exemple `https://hub.exemple.fr`. Sert d'adresse de retour pour Authentik. |
-| `HUB_ENCRYPTION_KEY` | 32 octets en base64. Chiffre les clés Pelican et signe les liens de partage des clips. Si elle change, chacun devra recoller sa clé (et se reconnecter), et les liens de partage déjà donnés ne marchent plus. |
+| `HUB_ENCRYPTION_KEY` | 32 octets en base64. Chiffre les clés Pelican, signe les liens de partage des clips et les abonnements à l'Agenda. Si elle change, chacun devra recoller sa clé (et se reconnecter), les liens de partage déjà donnés ne marchent plus et chacun devra recréer son lien d'abonnement. |
 | `BETTER_AUTH_SECRET` | Facultatif. Signe les cookies de connexion. Sans lui, il est dérivé de `HUB_ENCRYPTION_KEY`. |
 | `DATABASE_PATH` | Fichier SQLite (`/data/hub.db` dans Docker). |
 | `AUTHENTIK_ISSUER`, `AUTHENTIK_CLIENT_ID`, `AUTHENTIK_CLIENT_SECRET` | Fournisseur OpenID d'Authentik. |
