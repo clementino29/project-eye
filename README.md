@@ -14,6 +14,8 @@ Hub privé du groupe : jeux en cours, parties, choix du jeu, panel serveur et st
 | **Fichiers** | Jeux et projets avec leurs fichiers à installer (applis, mods, configs, liens), filtrés par plateforme, et leurs étapes d'installation. Réservé aux membres. |
 | **Panel** | Serveurs Sakura Panel (Pelican) : état, démarrer, arrêter, redémarrer, console, sauvegardes, arrêt automatique, charge de la machine, journal des actions. |
 | **Status** | État des services suivis par Uptime Kuma. |
+| **Agenda › Vacances** | Chacun coche ses semaines de congé sur les 12 mois à venir (case par case ou par période) ; ligne « Ensemble », trois meilleures semaines, jours fériés et ponts. Réservé aux membres. |
+| **Agenda › Planning externe** | Lien vers le planning des disponibilités jour par jour (`PLANNING_URL`). |
 | **Compte** | Profil Authentik, photo, liaison Steam, clé Sakura Panel. Les admins y voient la liste des membres. |
 
 Chaque membre utilise **sa propre clé API Pelican** (chiffrée en base) : le hub ne peut faire que ce que Pelican lui autorise.
@@ -79,7 +81,7 @@ Tout passe par des variables d'environnement, décrites dans [`.env.example`](.e
 | `DISCORD_WEBHOOK_URL` | Facultatif. Webhook du salon Discord où le hub annonce un serveur démarré et ce qui est prévu le lendemain. |
 | `DISCORD_ROLE_JOUEURS` | Facultatif. Identifiant du rôle (ex. @Joueurs) mentionné dans les annonces de la veille, et seulement celles-là. |
 | `HEURE_SYNCHRO_STEAM`, `HEURE_ANNONCES` | Facultatives. Heures (de Paris) des tâches automatiques : 5 h et 18 h par défaut. `TACHES=0` les coupe. |
-| `PLANNING_URL` | Lien « Planning » du menu (par défaut https://calendar.la-sikaverne.fr/, « aucun » le masque). |
+| `PLANNING_URL` | Lien « Planning externe » du menu Agenda (par défaut https://calendar.la-sikaverne.fr/, « aucun » le masque). |
 
 ### Authentik
 

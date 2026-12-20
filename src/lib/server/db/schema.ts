@@ -378,6 +378,24 @@ export const relevesTempsJeu = sqliteTable(
 	(t) => [primaryKey({ columns: [t.membreId, t.steamAppId, t.jour] }), index('releves_temps_jeu_jour').on(t.jour)]
 );
 
+/**
+ * Semaines de vacances de chacun (page Vacances, membres seulement). Une ligne par semaine
+ * marquée ; pas de ligne = rien d'indiqué. Les semaines passées restent pour l'historique.
+ */
+export const vacances = sqliteTable(
+	'vacances',
+	{
+		membreId: integer('membre_id')
+			.notNull()
+			.references(() => membres.id, { onDelete: 'cascade' }),
+		/** Semaine ISO, « 2027-W15 » (du lundi au dimanche). */
+		semaine: text('semaine').notNull(),
+		etat: text('etat', { enum: ['oui', 'peut_etre'] }).notNull(),
+		modifieLe: integer('modifie_le').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.membreId, t.semaine] }), index('vacances_semaine').on(t.semaine)]
+);
+
 export const envies = sqliteTable(
 	'envies',
 	{
